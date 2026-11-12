@@ -139,6 +139,108 @@ function unquote(raw: string): string {
   return value;
 }
 
+export type FileDigest = { sha512: string; size: number };
+
+export type ManifestRewrite = {
+  text: string;
+  /** The `files[]` urls whose `sha512`/`size` were rewritten. */
+  updated: string[];
+};
+
+/**
+ * Rewrites, in place in the manifest TEXT, the `sha512` and `size` of every
+ * `files[]` entry whose `url` has a digest in `digests` — plus the
+ * top-level `sha512` when the top-level `path` names one of them. Every
+ * other line is kept byte-for-byte, so electron-builder's own output
+ * (quoting, key order, `releaseDate`) survives untouched.
+ *
+ * Exists because `notarize-mac.ts` staples the DMG AFTER electron-builder
+ * wrote the manifest: stapling appends the notarization ticket, changing
+ * the DMG's bytes, and left the manifest's DMG hash/size stale (0.4.18:
+ * 231124601 → 231127059 bytes, caught by verify-manifest and patched by
+ * hand).
+ *
+ * Throws on an entry that declares `blockMapSize`: that's a blockmap
+ * embedded in the file itself, which a new hash alone would leave stale.
+ */
+export function rewriteManifestFileDigests(
+  text: string,
+  digests: ReadonlyMap<string, FileDigest>
+): ManifestRewrite {
+  const lines = text.split('\n');
+  const updated: string[] = [];
+  let inFiles = false;
+  // Line indexes of the files[] entry being read, flushed at the next entry
+  // or at the end of the files: block.
+  let item: number[] = [];
+  let topPath: string | undefined;
+  let topSha512Line: number | undefined;
+
+  const keyOf = (line: string) => /^\s*(?:-\s*)?([A-Za-z0-9_]+):\s*(.*)$/.exec(line.replace(/\r$/, ''));
+
+  const flushItem = () => {
+    if (item.length === 0) return;
+    const fields = new Map<string, number>();
+    for (const index of item) {
+      const match = keyOf(lines[index]!);
+      if (match) fields.set(match[1]!, index);
+    }
+    const urlIndex = fields.get('url');
+    const url = urlIndex === undefined ? undefined : unquote(keyOf(lines[urlIndex]!)![2]!);
+    const digest = url === undefined ? undefined : digests.get(url);
+    if (url !== undefined && digest) {
+      if (fields.has('blockMapSize')) {
+        throw new Error(`${url}: the manifest declares an embedded blockMapSize, which a new sha512/size alone would leave stale`);
+      }
+      const shaIndex = fields.get('sha512');
+      const sizeIndex = fields.get('size');
+      if (shaIndex === undefined || sizeIndex === undefined) {
+        throw new Error(`${url}: files[] entry has no sha512/size line to rewrite`);
+      }
+      lines[shaIndex] = replaceValue(lines[shaIndex]!, digest.sha512);
+      lines[sizeIndex] = replaceValue(lines[sizeIndex]!, String(digest.size));
+      updated.push(url);
+    }
+    item = [];
+  };
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!.replace(/\r$/, '');
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+
+    if (!/^\s/.test(line)) {
+      flushItem();
+      inFiles = false;
+      const match = keyOf(line);
+      if (!match) continue;
+      if (match[1] === 'files') inFiles = true;
+      else if (match[1] === 'path') topPath = unquote(match[2]!);
+      else if (match[1] === 'sha512') topSha512Line = index;
+      continue;
+    }
+
+    if (!inFiles) continue;
+    if (/^\s*-\s/.test(line)) flushItem();
+    item.push(index);
+  }
+  flushItem();
+
+  const topDigest = topPath === undefined ? undefined : digests.get(topPath);
+  if (topDigest && topSha512Line !== undefined) {
+    lines[topSha512Line] = replaceValue(lines[topSha512Line]!, topDigest.sha512);
+  }
+
+  return { text: lines.join('\n'), updated };
+}
+
+/** `  key: old` → `  key: value`, keeping the indent, list dash and any `\r`. */
+function replaceValue(line: string, value: string): string {
+  const cr = line.endsWith('\r') ? '\r' : '';
+  const body = cr ? line.slice(0, -1) : line;
+  return body.replace(/^(\s*(?:-\s*)?[A-Za-z0-9_]+:\s*).*$/, `$1${value}`) + cr;
+}
+
 /**
  * `manifestVersion >= minVersion`, real semver precedence (not a naive
  * string compare, and not lossy `semver.coerce` either — a coerced compare

@@ -195,8 +195,24 @@ to `0.4.0` for this release.
   `release-prod.yml` (infra debt (a)) hardcodes `"Emdash.app"`, which is
   correct for `apps/emdash-desktop` but wrong for this app; `PRODUCT_NAME` in
   `src/shared/app-identity.ts` is `'Rig'` for the stable channel.
-- **Verify:** script output ends with `Notarized and stapled: <dmg path>` and
-  `Gatekeeper passed for <dmg path>` for each dmg found in `release/`
+- Stapling appends the notarization ticket to each DMG, so its bytes no longer
+  match what 3.5 wrote into `release/v1-stable-mac.yml` and the
+  `.dmg.blockmap` (on 0.4.18 the DMG grew from 231124601 to 231127059 bytes
+  and the manifest had to be patched by hand). The script's last step fixes
+  this: it re-hashes each stapled DMG, rewrites that DMG's `sha512`/`size`
+  in every `release/*-mac.yml` (the zip entry and top-level `path` are left
+  alone; the zip doesn't change), and regenerates `<dmg>.blockmap` with
+  electron-builder's own blockmap builder. If that builder can't be loaded it
+  deletes the stale blockmap instead: the mac updater only downloads the zip
+  and diffs against `<zip>.blockmap`, so nothing reads the DMG's. Don't edit
+  the manifest by hand after this step; re-run the script if a DMG changes
+  again.
+- **Verify:** script output shows `Notarized and stapled: <dmg path>` and
+  `Gatekeeper passed for <dmg path>` for each dmg found in `release/`, then
+  `Updated rig-<version>-arm64.dmg in release/v1-stable-mac.yml` and
+  `Regenerated release/rig-<version>-arm64.dmg.blockmap`. A warning that a DMG
+  `is not listed in any *-mac.yml` means 3.5's manifest is missing: stop
+  before 3.7.
 
 **3.7 — Upload to R2.**
 - **Command:** `node --experimental-strip-types scripts/release/upload-r2.ts`

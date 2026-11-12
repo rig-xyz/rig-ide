@@ -3,6 +3,7 @@ import {
   compareManifests,
   isManifestVersionAtLeast,
   parseUpdateManifest,
+  rewriteManifestFileDigests,
   sizeMatches,
   type UpdateManifest,
 } from './manifest.ts';
@@ -234,5 +235,69 @@ describe('sizeMatches', () => {
 
   it('a null content-length (header absent) is honestly "unknown", never a match', () => {
     expect(sizeMatches(1024, null)).toBe(false);
+  });
+});
+
+describe('rewriteManifestFileDigests', () => {
+  const STAPLED = { sha512: 'STAPLED-dmg-hash==', size: 215187943 };
+
+  it('rewrites only the DMG entry and keeps every other line byte-for-byte', () => {
+    const { text, updated } = rewriteManifestFileDigests(
+      REAL_MANIFEST,
+      new Map([['rig-0.3.2-arm64.dmg', STAPLED]])
+    );
+    expect(updated).toEqual(['rig-0.3.2-arm64.dmg']);
+    const expected = REAL_MANIFEST.replace(
+      'SJIDlNCqK5TKpMP+CoSJ4ANXdqrqWu/vCU5XJODb0DwaeeXMsuEBIGqLffskFstLkoNaNFba7ac53t0syErHgg==',
+      STAPLED.sha512
+    ).replace('size: 215185485', `size: ${STAPLED.size}`);
+    expect(text).toBe(expected);
+    const parsed = parseUpdateManifest(text);
+    expect(parsed.files[1]).toEqual({ url: 'rig-0.3.2-arm64.dmg', ...STAPLED });
+    // The zip entry and the top-level path/sha512 (which name the zip) are untouched.
+    expect(parsed.files[0]).toEqual(parseUpdateManifest(REAL_MANIFEST).files[0]);
+    expect(parsed.sha512).toBe(parseUpdateManifest(REAL_MANIFEST).sha512);
+  });
+
+  it('rewrites the top-level sha512 too when the top-level path names the file', () => {
+    const zip = { sha512: 'NEW-zip-hash==', size: 1 };
+    const { text, updated } = rewriteManifestFileDigests(
+      REAL_MANIFEST,
+      new Map([['rig-0.3.2-arm64.zip', zip]])
+    );
+    expect(updated).toEqual(['rig-0.3.2-arm64.zip']);
+    const parsed = parseUpdateManifest(text);
+    expect(parsed.sha512).toBe(zip.sha512);
+    expect(parsed.files[0]).toEqual({ url: 'rig-0.3.2-arm64.zip', ...zip });
+  });
+
+  it('reports nothing and changes nothing when no entry matches', () => {
+    const result = rewriteManifestFileDigests(
+      REAL_MANIFEST,
+      new Map([['rig-9.9.9-arm64.dmg', STAPLED]])
+    );
+    expect(result).toEqual({ text: REAL_MANIFEST, updated: [] });
+  });
+
+  it('keeps CRLF line endings', () => {
+    const crlf = REAL_MANIFEST.replace(/\n/g, '\r\n');
+    const { text } = rewriteManifestFileDigests(crlf, new Map([['rig-0.3.2-arm64.dmg', STAPLED]]));
+    expect(text).toContain(`    sha512: ${STAPLED.sha512}\r\n    size: ${STAPLED.size}\r\n`);
+    expect(parseUpdateManifest(text).files[1]).toEqual({ url: 'rig-0.3.2-arm64.dmg', ...STAPLED });
+  });
+
+  it('refuses an entry with an embedded blockMapSize, which a new hash alone would leave stale', () => {
+    const embedded = `version: 1.0.0
+files:
+  - url: rig-1.0.0.AppImage
+    sha512: abc
+    size: 100
+    blockMapSize: 42
+path: rig-1.0.0.AppImage
+sha512: abc
+`;
+    expect(() =>
+      rewriteManifestFileDigests(embedded, new Map([['rig-1.0.0.AppImage', STAPLED]]))
+    ).toThrow(/blockMapSize/);
   });
 });

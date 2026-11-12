@@ -6,6 +6,7 @@ import { notarize } from '@electron/notarize';
 import { RELEASE_DIR } from './lib/config.ts';
 import { exec } from './lib/exec.ts';
 import { fail, info, step, warn } from './lib/log.ts';
+import { refreshMacManifestsAfterStaple } from './lib/refresh-manifest.ts';
 
 if (process.platform !== 'darwin') {
   console.log('Not macOS — skipping notarization.');
@@ -102,4 +103,24 @@ for (const dmg of dmgs) {
     }
     rmSync(mnt, { recursive: true, force: true });
   }
+}
+
+// Stapling appended the ticket to each DMG, so the sha512/size electron-builder
+// wrote into <channel>-mac.yml (and the .dmg.blockmap) describe the
+// pre-staple bytes. Refresh them from the DMGs as they are now, so
+// upload-r2 publishes a manifest verify-manifest accepts.
+step('Refresh mac update manifest for stapled DMGs');
+const refreshed = await refreshMacManifestsAfterStaple(dmgs, RELEASE_DIR);
+for (const { path, updated } of refreshed.manifests) {
+  info(`Updated ${updated.join(', ')} in ${path}`);
+}
+for (const { path, action } of refreshed.blockmaps) {
+  if (action === 'regenerated') info(`Regenerated ${path}`);
+  else
+    warn(
+      `Deleted stale ${path} (could not load electron-builder's blockmap builder; the mac updater only reads the zip's)`
+    );
+}
+for (const name of refreshed.unlisted) {
+  warn(`${name} is not listed in any *-mac.yml in ${RELEASE_DIR}/ — no manifest to refresh`);
 }
