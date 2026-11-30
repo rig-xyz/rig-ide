@@ -18,6 +18,8 @@ vi.mock('@renderer/lib/ipc', () => ({
       spacesConnection: { getConnectionInfo: async () => ({ success: false, error: { message: 'offline' } }) },
       attachments: { prepare: async () => ({ space: { status: 'ok' }, files: [] }) },
       recent: { resolveLocalPaths: async () => ({}) },
+      // Alone in the space, a plain message goes to your own agent, and the claim poller is woken.
+      spacesDispatch: { checkNow: async () => undefined },
     },
   },
   events: { on: () => () => {} },

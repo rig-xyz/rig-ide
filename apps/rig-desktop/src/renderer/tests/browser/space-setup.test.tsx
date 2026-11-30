@@ -30,6 +30,8 @@ vi.mock('@renderer/lib/ipc', () => ({
       },
       attachments: { prepare: async () => ({ space: { status: 'ok' }, files: [] }) },
       recent: { resolveLocalPaths: async () => ({}) },
+      // Alone in the space, a plain message goes to your own agent, and the claim poller is woken.
+      spacesDispatch: { checkNow: async () => undefined },
       spaceSetup: {
         start: (...args: unknown[]) => mocks.start(...args),
         list: async () => [],
