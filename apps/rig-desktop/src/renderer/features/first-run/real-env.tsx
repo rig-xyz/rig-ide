@@ -9,7 +9,7 @@ import { useAgentIdentities, useRunnableAgents } from '@renderer/features/chat/u
 import { replyTask } from '@renderer/features/home-feed/home-context';
 import { toFeedItems } from '@renderer/features/home-feed/real-feed';
 import { normalizeText } from '@renderer/features/home-feed/say';
-import { preferredInstallOptions } from '@renderer/features/onboarding/onboarding-state';
+import { preferredInstallOptions } from '@renderer/features/agents/install-options';
 import { useRigSignIn } from '@renderer/features/rig-account/use-rig-sign-in';
 import { rpc } from '@renderer/lib/ipc';
 import { confirmOpenExternalLink } from '@renderer/lib/open-external-link';

@@ -1,6 +1,6 @@
 import { Check, Copy, Loader2, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { hasCliLogin, preferredInstallOptions } from '@renderer/features/onboarding/onboarding-state';
+import { hasCliLogin, preferredInstallOptions } from '@renderer/features/agents/install-options';
 import { useClipboard } from '@renderer/lib/hooks/use-clipboard';
 import { toast } from '@renderer/lib/hooks/use-toast';
 import { events, rpc } from '@renderer/lib/ipc';
@@ -23,7 +23,7 @@ import { installErrorText } from './install-error-text';
  */
 
 /** The agents spaces run, in the order they're offered. */
-export const SPACE_AGENT_IDS = ['claude', 'codex'] as const;
+const SPACE_AGENT_IDS = ['claude', 'codex'] as const;
 
 /** Runs `rpc.agents.install` for one agent; a failure says why in a toast. */
 export function useAgentInstaller(onInstalled?: (id: string) => void) {
