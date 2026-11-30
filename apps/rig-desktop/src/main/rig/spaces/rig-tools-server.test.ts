@@ -3,7 +3,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { ok } from '@emdash/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AcpHttpMcpServerWire } from '@emdash/core/acp';
-import { ORCHESTRATOR_BINDING, ORCHESTRATOR_RIG_TOOLS, readerScope, type RigTool, type RigToolScope, type RigToolsBackend } from './rig-tools';
+import { ORCHESTRATOR_BINDING, ORCHESTRATOR_RIG_TOOLS, readerScope, type RigToolScope, type RigToolsBackend } from './rig-tools';
 import { createRigToolsServer, type RigToolsServer } from './rig-tools-server';
 
 const DYLAN: RigToolScope = { bindingId: 'b1', ownerUserId: 'u-dylan', agent: 'claude', cwd: '/rigs/one' };

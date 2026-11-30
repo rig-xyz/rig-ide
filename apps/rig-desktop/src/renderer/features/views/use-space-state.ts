@@ -3,7 +3,7 @@ import { events, rpc } from '@renderer/lib/ipc';
 import { rigSpaceStateChannel, type SpaceState } from '@shared/rig/space-state';
 
 /**
- * What this Mac's Rig knows about the space's standing work and turns (spike, Rig Alpha): asked
+ * What this Mac's Rig knows about the space's standing work and turns: asked
  * for on mount and whenever `refreshKey` changes (so a view or schedule that just appeared is
  * looked at at once), then kept current by main's pushes. Null until the first answer.
  */

@@ -1,5 +1,5 @@
 /**
- * Rig views (spike, behind Rig Alpha): a page an agent writes into a space at
+ * Rig views: a page an agent writes into a space at
  * `views/<name>/index.html` with its data beside it in `data.json`. The app
  * shows it as a tab in a sandboxed frame (`renderer/features/views`), and the
  * only thing the page can send back is an action, checked here on both sides

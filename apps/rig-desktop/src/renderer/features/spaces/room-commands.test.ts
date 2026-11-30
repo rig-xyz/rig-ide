@@ -3,45 +3,38 @@ import { matchRoomCommands, roomCommand, sideChatText, statusLines } from './roo
 
 describe('roomCommand', () => {
   it('is the whole message only', () => {
-    expect(roomCommand('/new', true)).toBe('new');
-    expect(roomCommand('  /New-Session ', true)).toBe('new');
-    expect(roomCommand('/stop', true)).toBe('stop');
-    expect(roomCommand('/status', true)).toBe('status');
-    expect(roomCommand('/new please', true)).toBeNull();
-    expect(roomCommand('try /new', true)).toBeNull();
-    expect(roomCommand('/rig-views', true)).toBeNull();
+    expect(roomCommand('/new')).toBe('new');
+    expect(roomCommand('  /New-Session ')).toBe('new');
+    expect(roomCommand('/stop')).toBe('stop');
+    expect(roomCommand('/status')).toBe('status');
+    expect(roomCommand('/new please')).toBeNull();
+    expect(roomCommand('try /new')).toBeNull();
+    expect(roomCommand('/rig-views')).toBeNull();
   });
 });
 
 describe('sideChatText', () => {
   it('takes what follows /side as the side chat\'s first message', () => {
-    expect(roomCommand('/side draft the reply to Ana', true)).toBe('side');
+    expect(roomCommand('/side draft the reply to Ana')).toBe('side');
     expect(sideChatText('/side draft the reply to Ana')).toBe('draft the reply to Ana');
     expect(sideChatText('/side\nfirst line\nsecond line')).toBe('first line\nsecond line');
   });
   it('opens an empty side chat with no words', () => {
-    expect(roomCommand('/side', true)).toBe('side');
+    expect(roomCommand('/side')).toBe('side');
     expect(sideChatText(' /SIDE ')).toBe('');
   });
   it('is not a side chat inside a sentence or as part of a longer word', () => {
     expect(sideChatText('try /side later')).toBeNull();
     expect(sideChatText('/sidebar is broken')).toBeNull();
-    expect(roomCommand('/sidebar is broken', true)).toBeNull();
+    expect(roomCommand('/sidebar is broken')).toBeNull();
   });
 });
 
 describe('matchRoomCommands', () => {
   it('matches by what follows the slash', () => {
-    expect(matchRoomCommands('', true).map((c) => c.cmd)).toEqual(['/new', '/stop', '/status', '/side']);
-    expect(matchRoomCommands('st', true).map((c) => c.cmd)).toEqual(['/stop', '/status']);
-    expect(matchRoomCommands('x', true)).toEqual([]);
-  });
-
-  it('leaves side chats out without Rig Alpha: "/side" is then a message like any other', () => {
-    expect(matchRoomCommands('', false).map((c) => c.cmd)).toEqual(['/new', '/stop', '/status']);
-    expect(roomCommand('/side', false)).toBeNull();
-    expect(roomCommand('/side draft the reply to Ana', false)).toBeNull();
-    expect(roomCommand('/stop', false)).toBe('stop');
+    expect(matchRoomCommands('').map((c) => c.cmd)).toEqual(['/new', '/stop', '/status', '/side']);
+    expect(matchRoomCommands('st').map((c) => c.cmd)).toEqual(['/stop', '/status']);
+    expect(matchRoomCommands('x')).toEqual([]);
   });
 });
 

@@ -172,12 +172,12 @@ export const SETTINGS_ROWS: readonly SettingsRowEntry[] = [
     page: 'advanced',
     label: 'Rig Alpha',
     description:
-      'The new Home and its Feed, a first catch-up, and Rig reading your tools in the background with your Claude. Early, and changing.',
+      'Rig reads your tools on its own with your Claude: when it opens, every hour, and when your Mac wakes. Early, and changing.',
   },
   {
     id: 'new-home',
     page: 'advanced',
-    label: 'Preview the new Home',
+    label: 'New Home',
     description: "Home as a rail of what's being done, a chat with Rig, and a feed of what to do next.",
   },
   {

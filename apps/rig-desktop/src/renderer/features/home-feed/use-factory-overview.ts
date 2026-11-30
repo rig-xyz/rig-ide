@@ -3,7 +3,7 @@ import { events, rpc } from '@renderer/lib/ipc';
 import { rigSpaceStateChannel, type SpaceRun, type SpaceState } from '@shared/rig/space-state';
 
 /**
- * What each space is doing as a factory, for Home's list of spaces (spike, Rig Alpha): whether a
+ * What each space is doing as a factory, for Home's list of spaces: whether a
  * pass is going there now, and when its standing work runs next. From the same runtime state the
  * space's own rail and pill read, for every space this Mac has looked at.
  */

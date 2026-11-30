@@ -5,7 +5,7 @@ import { myInvitesQueryKey, shapeMyInvites, type MyInviteRow } from './invites-i
 const POLL_INTERVAL_MS = 5 * 60_000;
 
 /**
- * The invites addressed to you, for the places that show them with Rig Alpha on, where the
+ * The invites addressed to you, for the places that show them with the new Home, where the
  * Activity bell is put away: Settings › Invites lists them, and that page's entry in Settings'
  * list and your row at the foot of the sidebar carry their count. The same calls under the same keys as the bell
  * (`activity-bell.tsx`), so all of them share one read.

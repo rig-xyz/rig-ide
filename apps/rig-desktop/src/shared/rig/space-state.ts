@@ -2,7 +2,7 @@ import { defineEvent } from '../lib/ipc/events';
 import type { ViewAt } from './views';
 
 /**
- * What this Mac's Rig knows about a space's standing work and turns (spike, Rig Alpha). Plain JSON
+ * What this Mac's Rig knows about a space's standing work and turns. Plain JSON
  * on purpose: the renderer reads it over IPC today and an orchestrator tool will read the same
  * object later. Written only by the main process (`main/rig/space-state`).
  */

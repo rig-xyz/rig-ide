@@ -57,7 +57,7 @@ import { AgentTile, MoreChip, type FaceHandlers } from './dock-rail';
 import { AGENT_NAME } from './identity';
 
 /**
- * The Room's dock, down the right edge (spike, Rig Alpha; "Down the right edge"). The same units
+ * The Room's dock, down the right edge ("Down the right edge"). The same units
  * as the horizontal dock (`theme-dock.tsx`), stacked in one shape that swells out of the pane's
  * right edge, and above them the space's standing work, which the horizontal dock never showed:
  *

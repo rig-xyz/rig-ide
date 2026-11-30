@@ -1,5 +1,5 @@
 /**
- * Commands for Rig typed in the Room's composer (spike, Rig Alpha). A command is the whole
+ * Commands for Rig typed in the Room's composer. A command is the whole
  * message ("/new"), is never posted to the Room, and only steers the person's own sessions in the
  * space. Work is asked for in words, not commands, so the list stays this short.
  */
@@ -21,21 +21,18 @@ export function sideChatText(text: string): string | null {
   return match ? (match[1] ?? '').trim() : null;
 }
 
-/** Side chats are Rig Alpha's: without it "/side" is not a command, and what was typed is a message like any other. */
-const offered = (sideChats: boolean) => ROOM_COMMANDS.filter((command) => sideChats || command.id !== 'side');
-
 /** The command a message is, or null when it is words for the Room ("/new" inside a sentence is text). */
-export function roomCommand(text: string, sideChats: boolean): RoomCommand | null {
+export function roomCommand(text: string): RoomCommand | null {
   const word = text.trim().toLowerCase();
   if (word === '/new-session') return 'new';
-  if (sideChats && sideChatText(text) !== null) return 'side';
-  return offered(sideChats).find((command) => command.cmd === word)?.id ?? null;
+  if (sideChatText(text) !== null) return 'side';
+  return ROOM_COMMANDS.find((command) => command.cmd === word)?.id ?? null;
 }
 
 /** Commands whose name starts with what is typed after the slash. */
-export function matchRoomCommands(query: string, sideChats: boolean): typeof ROOM_COMMANDS {
+export function matchRoomCommands(query: string): typeof ROOM_COMMANDS {
   const q = query.toLowerCase();
-  return offered(sideChats).filter((command) => command.cmd.slice(1).startsWith(q));
+  return ROOM_COMMANDS.filter((command) => command.cmd.slice(1).startsWith(q));
 }
 
 const tokens = (n: number): string => (n >= 1000 ? `${Math.round(n / 1000)}k tokens` : `${n} tokens`);

@@ -25,7 +25,7 @@ import type { ForYouState } from '../use-for-you';
 import { GOO_FILL, GOO_SPRING, useGooFilter } from './dock-glass';
 
 /**
- * The conversation's topics as a row of pills right above the composer (spike, Rig Alpha): a dot
+ * The conversation's topics as a row of pills right above the composer: a dot
  * in the topic's colour, its title cut short, and how many messages it holds.
  *
  * Pointed at, a pill grows upward into a small card on the dock's goo: the whole title and what

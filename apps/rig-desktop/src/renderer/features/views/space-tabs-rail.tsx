@@ -33,7 +33,7 @@ import { ViewIcon } from './view-icon';
 import { useSpaceStanding } from './use-space-standing';
 
 /**
- * A space's tabs, down the left (spike, Rig Alpha; row C of the "Rig Space Window" design). The
+ * A space's tabs, down the left (row C of the "Rig Space Window" design). The
  * Room is the first tab; every view, file, page and session open in the space follows. One of them
  * fills the centre at a time. Under the tabs, what keeps running here without anyone asking: the
  * views that refresh themselves, as their own `view.json` says.

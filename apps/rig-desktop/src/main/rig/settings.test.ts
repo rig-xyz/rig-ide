@@ -243,22 +243,32 @@ describe('RigSettingsStore', () => {
     });
   });
 
-  describe('newHomeEnabled: on for new installs only', () => {
+  describe('newHomeEnabled: on for everyone since 0.4.21', () => {
     it('a brand-new install (no file at all) gets the new Home', () => {
       const store = new RigSettingsStore(settingsPath);
       store.initialize();
       expect(store.get().newHomeEnabled).toBe(true);
     });
 
-    it('an existing settings.json without the field keeps the current Home', () => {
+    it('a settings.json from before 0.4.21 gets it once, saved off or without the field, then an opt-out sticks', () => {
       mkdirSync(join(dir, 'nested'), { recursive: true });
       writeFileSync(settingsPath, JSON.stringify({ version: 1, theme: 'dark' }));
-      const store = new RigSettingsStore(settingsPath);
-      store.initialize();
-      expect(store.get().newHomeEnabled).toBe(false);
+      const without = new RigSettingsStore(settingsPath);
+      without.initialize();
+      expect(without.get().newHomeEnabled).toBe(true);
+
+      const { newHomeDefaultOnApplied: _, ...older } = DEFAULT_RIG_SETTINGS;
+      writeFileSync(settingsPath, JSON.stringify({ ...older, newHomeEnabled: false }));
+      const first = new RigSettingsStore(settingsPath);
+      first.initialize();
+      expect(first.get().newHomeEnabled).toBe(true);
+      first.set({ newHomeEnabled: false });
+      const second = new RigSettingsStore(settingsPath);
+      second.initialize();
+      expect(second.get().newHomeEnabled).toBe(false);
     });
 
-    it('a saved value is honored either way', () => {
+    it('a saved value is honored either way once applied', () => {
       mkdirSync(join(dir, 'nested'), { recursive: true });
       writeFileSync(settingsPath, JSON.stringify({ ...DEFAULT_RIG_SETTINGS, newHomeEnabled: false }));
       const off = new RigSettingsStore(settingsPath);

@@ -230,7 +230,7 @@ export function spacesWaiting(summary: RigNotificationSummary): number {
 }
 
 /**
- * The Dock badge with Rig Alpha on, where the Activity bell is put away: invites waiting for your
+ * The Dock badge with the new Home, where the Activity bell is put away: invites waiting for your
  * answer, plus what waits in your spaces (`spacesWaiting`). Both have a place in the window: the
  * count on your row at the foot of the sidebar (Settings › Invites) and the one on its Spaces
  * line. The Feed's cards are not in it: the Feed carries its own count.

@@ -36,10 +36,15 @@ function useSettingsFlag(read: (settings: RigSettings) => boolean): boolean {
   return enabled;
 }
 
-/**
- * Rig Alpha (`alphaEnabled`, Settings › Advanced): the new Home, the first run and the background
- * reads. For Settings; App reads it with the rest of its first screen's settings, in one go.
- */
+/** Rig Alpha (`alphaEnabled`, Settings › Advanced): Rig reading the person's tools on its own. */
 export function useAlphaEnabled(): boolean {
   return useSettingsFlag((s) => s.alphaEnabled === true);
+}
+
+/**
+ * The new Home (`newHomeEnabled`): with it, the Activity bell is put away and invites live in
+ * Settings. App reads it again with the rest of its first screen's settings, in one go.
+ */
+export function useNewHomeEnabled(): boolean {
+  return useSettingsFlag((s) => s.newHomeEnabled === true);
 }

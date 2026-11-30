@@ -16,7 +16,7 @@ import { buildViewDoc, VIEW_SANDBOX } from '@shared/rig/view-doc';
 import viewCss from './_runtime/rig.css?raw';
 
 /**
- * A Rig view, hosted (spike, behind Rig Alpha). Port of `mountRigView` from the host spike.
+ * A Rig view, hosted. Port of `mountRigView` from the host spike.
  *
  * The page the agent wrote runs in a frame with an opaque origin and no network: it cannot reach
  * this document, storage, cookies or the space's files. Everything it has, this component hands it

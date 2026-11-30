@@ -25,14 +25,11 @@ export function FirstRunDebugPanel({
   step,
   plan,
   simulation,
-  real,
 }: {
   step: FirstRunStepId;
   plan: FirstRunPlan | null;
-  /** What the flow sees now: the harness's, or the one a replay with Rig Alpha off gets. */
+  /** What the flow sees now: the harness's, or none for this Mac as it is. */
   simulation: FirstRunSimulation | null;
-  /** "Real" is offered: with Rig Alpha off, a replay only simulates. */
-  real: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const base: FirstRunSimulation = simulation ?? FIRST_RUN_CASES[0]!.simulation;
@@ -147,11 +144,9 @@ export function FirstRunDebugPanel({
             </Chip>
           </Group>
           <div className="flex gap-1.5 pt-0.5">
-            {real && (
-              <Chip on={!simulation} onClick={stopSimulating} testId="first-run-debug-real">
-                Real
-              </Chip>
-            )}
+            <Chip on={!simulation} onClick={stopSimulating} testId="first-run-debug-real">
+              Real
+            </Chip>
             <Chip onClick={() => void replayFirstRun(simulation)} testId="first-run-debug-replay">
               Replay
             </Chip>

@@ -276,20 +276,23 @@ export type RigSettings = {
    */
   openAtLogin: boolean;
   /**
-   * Settings › Advanced › Rig Alpha: the new Home and its Feed, the first run,
-   * and Rig reading the person's tools in the background with their Claude
-   * (on open, every hour, on wake). Off by default: with it off the app is
-   * the current release. `newHomeEnabled` only counts while this is on.
+   * Settings › Advanced › Rig Alpha: Rig reading the person's tools on its own
+   * with their Claude (on open, every hour, on wake). Off by default. A read
+   * they ask for (the first run's, Catch me up) runs either way.
    */
   alphaEnabled: boolean;
   /**
    * The new Home (rig README §2: the rail of what's being done, the chat with
-   * Rig, and the Feed of what to do next). On for a fresh install; a settings
-   * file from before keeps what it saved, and one without the field keeps the
-   * current Home (`normalizeSettings`). Read live, so toggling it swaps Home
-   * without a reload.
+   * Rig, and the Feed of what to do next). On by default; a settings file from
+   * before 0.4.21 gets it once (`newHomeDefaultOnApplied`), after which turning
+   * it off sticks. Read live, so toggling it swaps Home without a reload.
    */
   newHomeEnabled: boolean;
+  /**
+   * Set once the 0.4.21 "new Home on for everyone" switch has been applied to
+   * this settings file, so `normalizeSettings` turns it on only once.
+   */
+  newHomeDefaultOnApplied: boolean;
   /**
    * Set once the 0.4.9 "disk cache and Room themes on by default" switch has
    * been applied to this settings file. Earlier builds saved `false` for both
@@ -349,6 +352,7 @@ export const DEFAULT_RIG_SETTINGS: RigSettings = {
   openAtLogin: true,
   alphaEnabled: false,
   newHomeEnabled: true,
+  newHomeDefaultOnApplied: true,
   roomThemesEnabled: true,
   cacheAndThemesDefaultOnApplied: true,
   pageSignIns: DEFAULT_PAGE_SIGN_INS,

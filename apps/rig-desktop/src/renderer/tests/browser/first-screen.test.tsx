@@ -5,10 +5,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { DEFAULT_RIG_SETTINGS, type RigSettings } from '@shared/rig/settings';
 
 /**
- * The window's first screen, by Rig Alpha: off, a new install gets the
- * current release's onboarding and never the first run (nor anything it
- * would do: no read, no Home space); on, the first run, which Not now leaves
- * for Home and over which Settings still opens.
+ * The window's first screen: the first run, once for everyone, which Not now
+ * leaves for Home and over which Settings still opens.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -57,7 +55,7 @@ vi.mock('@renderer/lib/ipc', () => {
 });
 
 import { App } from '@renderer/App';
-import { FIRST_RUN_CASES, replayFirstRun, stopSimulating } from '@renderer/features/first-run/debug/first-run-debug';
+import { FIRST_RUN_CASES, replayFirstRun } from '@renderer/features/first-run/debug/first-run-debug';
 
 beforeAll(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -90,27 +88,9 @@ afterEach(async () => {
 const q = (sel: string) => document.querySelector<HTMLElement>(sel);
 const byText = (text: RegExp) => [...document.querySelectorAll('button')].find((b) => text.test(b.textContent ?? ''));
 
-describe('the first screen with Rig Alpha off', () => {
-  it('a new install gets the current onboarding, not the first run', async () => {
-    await mount({ alphaEnabled: false, hasSeenOnboarding: false, firstRunSeen: 0 });
-    await vi.waitFor(() => expect(host.textContent).toMatch(/agent/i));
-    expect(q('[data-testid="first-run-get-started"]')).toBeNull();
-    expect(q('[data-testid="first-run-settings"]')).toBeNull();
-    // Nothing of the first run's ran: no read, no Home space, no catch-up.
-    expect(mocks.calls.filter((c) => c.startsWith('rig.orch'))).toEqual([]);
-  });
-
-  it('someone who has seen it goes straight to the app', async () => {
-    await mount({ alphaEnabled: false, hasSeenOnboarding: true, firstRunSeen: 0 });
-    await vi.waitFor(() => expect(mocks.calls).toContain('rig.auth.status'));
-    expect(q('[data-testid="first-run-get-started"]')).toBeNull();
-    expect(host.textContent).not.toMatch(/Get started/);
-  });
-});
-
-describe('the first run with Rig Alpha on', () => {
-  it('replaces the onboarding, and Settings opens over it', async () => {
-    await mount({ alphaEnabled: true, hasSeenOnboarding: false, firstRunSeen: 0 });
+describe('the first run', () => {
+  it('a new install gets it, and Settings opens over it', async () => {
+    await mount({ hasSeenOnboarding: false, firstRunSeen: 0 });
     await vi.waitFor(() => expect(q('[data-testid="first-run-get-started"]')).not.toBeNull());
     await act(async () => q('[data-testid="first-run-settings"]')!.click());
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
@@ -120,8 +100,20 @@ describe('the first run with Rig Alpha on', () => {
     expect(dialog.compareDocumentPosition(q('[data-testid="first-run-settings"]')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
+  it('someone who used Rig before gets it once too', async () => {
+    await mount({ hasSeenOnboarding: true, firstRunSeen: 0 });
+    await vi.waitFor(() => expect(q('[data-testid="first-run-get-started"]')).not.toBeNull());
+  });
+
+  it('someone who has seen it goes straight to the app', async () => {
+    await mount({ hasSeenOnboarding: true, firstRunSeen: 1 });
+    await vi.waitFor(() => expect(mocks.calls).toContain('rig.auth.status'));
+    expect(q('[data-testid="first-run-get-started"]')).toBeNull();
+    expect(host.textContent).not.toMatch(/Get started/);
+  });
+
   it('Not now on Set up leaves for Home, and the first run stays closed', async () => {
-    await mount({ alphaEnabled: true, hasSeenOnboarding: false, firstRunSeen: 0 });
+    await mount({ hasSeenOnboarding: false, firstRunSeen: 0 });
     await vi.waitFor(() => expect(q('[data-testid="first-run-get-started"]')).not.toBeNull());
     await act(async () => q('[data-testid="first-run-get-started"]')!.click());
     await vi.waitFor(() => expect(q('[data-testid="first-run-not-now"]')).not.toBeNull());
@@ -129,22 +121,21 @@ describe('the first run with Rig Alpha on', () => {
     await act(async () => q('[data-testid="first-run-not-now"]')!.click());
     await vi.waitFor(() => expect(q('[data-testid="first-run-setup-rows"]')).toBeNull(), { timeout: 3000 });
     expect(mocks.settings.firstRunSeen).toBeGreaterThan(0);
-    expect(mocks.settings.hasSeenOnboarding).toBe(true);
-    // Not the main onboarding either: Home.
     expect(q('[data-testid="first-run-get-started"]')).toBeNull();
   });
 });
 
 // Last: a replay is this window's (`useFirstRunDebug`).
 describe('a simulated replay', () => {
-  it('with Rig Alpha off, only simulates: nothing real is read, made or written', async () => {
-    await mount({ alphaEnabled: false, hasSeenOnboarding: true, firstRunSeen: 1, debugMode: true });
+  it('reads, makes and writes nothing real', async () => {
+    // Over the old Home, which asks for nothing once it has loaded: the new Home behind would list
+    // the agents on its own, and every call here must be the replay's.
+    await mount({ hasSeenOnboarding: true, firstRunSeen: 1, debugMode: true, newHomeEnabled: false });
     await vi.waitFor(() => expect(mocks.calls).toContain('rig.auth.status'));
     mocks.calls = [];
     await act(async () => void replayFirstRun(FIRST_RUN_CASES[0]!.simulation));
     await vi.waitFor(() => expect(q('[data-testid="first-run-get-started"]')).not.toBeNull());
     expect(q('[data-testid="first-run-debug"]')!.textContent).toContain('simulated');
-    expect(q('[data-testid="first-run-debug-real"]')).toBeNull();
     await act(async () => q('[data-testid="first-run-get-started"]')!.click());
     await vi.waitFor(() => expect(q('[data-testid="first-run-setup-rows"]')).not.toBeNull());
     expect(mocks.calls.filter((c) => /^rig\.(orch|firstRun|feed|account|auth)\b|^agents\./.test(c))).toEqual([]);
@@ -155,22 +146,8 @@ describe('a simulated replay', () => {
     expect(mocks.settings.firstRunSeen).toBe(1);
   });
 
-  it('with Rig Alpha off, Real writes nothing either: the flow still only simulates', async () => {
-    const progress = { step: 'setup' as const, readStarted: false };
-    await mount({ alphaEnabled: false, hasSeenOnboarding: true, firstRunSeen: 1, firstRunProgress: progress, debugMode: true });
-    await vi.waitFor(() => expect(mocks.calls).toContain('rig.auth.status'));
-    mocks.calls = [];
-    await act(async () => void replayFirstRun(FIRST_RUN_CASES[0]!.simulation));
-    await vi.waitFor(() => expect(q('[data-testid="first-run-get-started"]')).not.toBeNull());
-    await act(async () => stopSimulating());
-    await vi.waitFor(() => expect(q('[data-testid="first-run-debug"]')!.textContent).toContain('simulated'));
-    expect(mocks.calls).not.toContain('rig.settings.set');
-    expect(mocks.settings.firstRunSeen).toBe(1);
-    expect(mocks.settings.firstRunProgress).toEqual(progress);
-  });
-
-  it('with Rig Alpha on, over a first run not yet seen, still writes nothing', async () => {
-    await mount({ alphaEnabled: true, hasSeenOnboarding: true, firstRunSeen: 0, debugMode: true });
+  it('over a first run not yet seen, still writes nothing', async () => {
+    await mount({ hasSeenOnboarding: true, firstRunSeen: 0, debugMode: true });
     await vi.waitFor(() => expect(q('[data-testid="first-run-get-started"]')).not.toBeNull());
     mocks.calls = [];
     await act(async () => void replayFirstRun(FIRST_RUN_CASES[0]!.simulation, 'setup'));

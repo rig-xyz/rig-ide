@@ -19,7 +19,6 @@ import { ConnectStep } from './connect/connect-step';
 import { FirstRunDebugPanel } from './debug/debug-panel';
 import {
   clearFirstRunDebug,
-  FIRST_RUN_CASES,
   useFirstRunDebug,
   type FirstRunSimulation,
 } from './debug/first-run-debug';
@@ -90,7 +89,6 @@ export function FirstRun({
   firstRunSeen,
   hasSeenOnboarding,
   progress,
-  alpha,
   debug,
   onDone,
   onOpenSession,
@@ -99,21 +97,16 @@ export function FirstRun({
   firstRunSeen: number;
   hasSeenOnboarding: boolean;
   progress: FirstRunProgress | null;
-  /**
-   * Rig Alpha is on. Off, the first run shows only as a replay from the debug harness, and only
-   * simulated: nothing real is read, made or written.
-   */
-  alpha: boolean;
   /** The debug harness is offered (dev builds, or Debug mode). */
   debug: boolean;
   onDone: () => void;
   /** After the first run ends: open this session in its space. */
   onOpenSession?: (root: string, sessionId: string) => void;
-  /** Settings, over the first run: always reachable, so Rig Alpha can be turned off from it. */
+  /** Settings, over the first run: always reachable. */
   onOpenSettings?: () => void;
 }) {
   const harness = useFirstRunDebug();
-  const simulation = (debug ? harness.simulation : null) ?? (alpha ? null : FIRST_RUN_CASES[0]!.simulation);
+  const simulation = debug ? harness.simulation : null;
   const startAt = debug ? harness.startAt : null;
   const render = (env: FirstRunEnv) => (
     <FirstRunShell
@@ -121,7 +114,6 @@ export function FirstRun({
       startAt={startAt}
       debug={debug}
       simulation={simulation}
-      real={alpha}
       onDone={onDone}
       onOpenSettings={onOpenSettings}
       // A simulation's sessions aren't real: nothing to open.
@@ -171,7 +163,6 @@ function FirstRunShell({
   startAt,
   debug,
   simulation,
-  real,
   onDone,
   onOpenSession,
   onOpenSettings,
@@ -182,8 +173,6 @@ function FirstRunShell({
   debug: boolean;
   /** What the environment simulates, if it does. */
   simulation: FirstRunSimulation | null;
-  /** The debug harness may go back to this Mac as it is (Rig Alpha on). */
-  real: boolean;
   onDone: () => void;
   onOpenSession: ((root: string, sessionId: string) => void) | null;
   onOpenSettings?: () => void;
@@ -371,7 +360,7 @@ function FirstRunShell({
           <SettingsIcon className="size-4" strokeWidth={1.6} />
         </button>
       )}
-      {debug && <FirstRunDebugPanel step={step} plan={plan} simulation={simulation} real={real} />}
+      {debug && <FirstRunDebugPanel step={step} plan={plan} simulation={simulation} />}
       {env.overlay}
     </div>
   );
@@ -411,7 +400,7 @@ export function StepFrame({ guide, stage }: { guide: ReactNode; stage: ReactNode
 
 /**
  * The way out of Set up and Connect when they can't be finished here (Claude on an API key,
- * another agent, no tools): Home, without the catch-up. Settings › Advanced turns Rig Alpha off.
+ * another agent, no tools): Home, without the catch-up.
  */
 export function NotNow({ onClick }: { onClick: () => void }) {
   return (

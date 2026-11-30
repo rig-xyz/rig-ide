@@ -19,12 +19,12 @@ export function AdvancedPage() {
   return (
     <SettingsRows>
       <AlphaRow enabled={alpha} />
-      {alpha && <NewHomeRow />}
+      <NewHomeRow />
       <RoomThemesRow />
       <SpacesDiskCacheRow />
       <RigHomeRow />
       <DebugModeRow enabled={data?.debugMode ?? false} />
-      {firstRunDebugAvailable(data?.debugMode ?? false) && <FirstRunRow alpha={alpha} />}
+      {firstRunDebugAvailable(data?.debugMode ?? false) && <FirstRunRow />}
     </SettingsRows>
   );
 }
@@ -52,11 +52,9 @@ function DebugModeRow({ enabled }: { enabled: boolean }) {
 /**
  * Replay the first run against this Mac as it is, or simulate a new account
  * (the first run's own debug panel then switches between every case and
- * Set up state). Neither signs you out nor touches your agent. With Rig
- * Alpha off there's only the simulation: a real replay would read your
- * tools and make your Home space.
+ * Set up state). Neither signs you out nor touches your agent.
  */
-function FirstRunRow({ alpha }: { alpha: boolean }) {
+function FirstRunRow() {
   const row = settingsRow('first-run')!;
   return (
     <SettingsRow
@@ -65,11 +63,9 @@ function FirstRunRow({ alpha }: { alpha: boolean }) {
       description={row.description}
       control={
         <div className="flex gap-1.5">
-          {alpha && (
-            <Button variant="outline" size="xs" onClick={() => void replayFirstRun().catch(() => undefined)} data-testid="first-run-replay">
-              Replay
-            </Button>
-          )}
+          <Button variant="outline" size="xs" onClick={() => void replayFirstRun().catch(() => undefined)} data-testid="first-run-replay">
+            Replay
+          </Button>
           <Button
             variant="outline"
             size="xs"
@@ -84,15 +80,11 @@ function FirstRunRow({ alpha }: { alpha: boolean }) {
   );
 }
 
-/**
- * `alphaEnabled`: Rig Alpha. Turning it on brings the new Home and, on a
- * computer that hasn't had it, the first run; turning it off is the current
- * release again, background reads included.
- */
+/** `alphaEnabled`: Rig Alpha, Rig reading the person's tools on its own. */
 function AlphaRow({ enabled }: { enabled: boolean }) {
   const row = settingsRow('alpha')!;
   const toggle = () =>
-    void rpc.rig.settings.set(enabled ? { alphaEnabled: false } : { alphaEnabled: true, newHomeEnabled: true });
+    void rpc.rig.settings.set({ alphaEnabled: !enabled });
   return (
     <SettingsRow
       id={row.id}
@@ -104,7 +96,7 @@ function AlphaRow({ enabled }: { enabled: boolean }) {
   );
 }
 
-/** `newHomeEnabled`: swaps Home for the preview of the new one. Read live (App's settings reconcile). */
+/** `newHomeEnabled`: the new Home, or the old one. Read live (App's settings reconcile). */
 function NewHomeRow() {
   const row = settingsRow('new-home')!;
   const queryClient = useQueryClient();

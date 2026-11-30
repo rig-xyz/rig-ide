@@ -195,8 +195,9 @@ function normalizeSettings(parsed: unknown): RigSettings {
     // On unless the person turned it off: a file from before the setting has it on.
     openAtLogin: raw.openAtLogin !== false,
     alphaEnabled: raw.alphaEnabled === true,
-    // Only a fresh install (no file: `DEFAULT_RIG_SETTINGS`) starts with the new Home on.
-    newHomeEnabled: raw.newHomeEnabled === true,
+    // On since 0.4.21; a file from before then gets it switched on once.
+    newHomeEnabled: raw.newHomeDefaultOnApplied === true ? raw.newHomeEnabled === true : true,
+    newHomeDefaultOnApplied: true,
     pinnedPathsByRig: isStringArrayRecord(raw.pinnedPathsByRig) ? raw.pinnedPathsByRig : {},
     fileTreeViewByRig: normalizeFileTreeViewRecord(raw.fileTreeViewByRig),
     autoApproveAgentActions: raw.autoApproveAgentActions === true,

@@ -15,8 +15,8 @@ import {
 } from '@shared/rig/views';
 
 /**
- * Every line of copy and every state decision the tabs rail shows about standing work and turns
- * (spike, Rig Alpha). Pure: the rail draws what these return. The facts come from main
+ * Every line of copy and every state decision the tabs rail shows about standing work and turns.
+ * Pure: the rail draws what these return. The facts come from main
  * (`shared/rig/space-state.ts`); nothing here decides what Claude does.
  */
 export type Tone = 'bad' | 'warn';

@@ -12,7 +12,7 @@ import {
 } from './space-status';
 
 /**
- * The space's loops as the pill down the Room's right edge draws them (spike, Rig Alpha): one unit
+ * The space's loops as the pill down the Room's right edge draws them: one unit
  * per view that has a schedule or a pass going on it, one for Rig's own look over the space, then
  * one per pass going right now that no view stands for (an answer). A view with no schedule and
  * nothing going is not a loop and has no unit; it is a tab. Pure. What a run or a problem says comes from `space-status.ts`; the lines a

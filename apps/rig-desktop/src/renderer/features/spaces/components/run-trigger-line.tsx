@@ -8,7 +8,7 @@ import { RigMark } from '@renderer/lib/ui/rig-mark';
 
 /**
  * The space's views, for the lines in the Room that point at one: its title and icon, and how to
- * open its tab. Absent outside a space with views (Rig Alpha off): a line then names the view by
+ * open its tab. Absent outside a space: a line then names the view by
  * its folder and is not a link.
  */
 export type SpaceViewLinks = {
@@ -19,7 +19,7 @@ export type SpaceViewLinks = {
 export const SpaceViewLinksContext = createContext<SpaceViewLinks | null>(null);
 
 /**
- * What started a run nobody typed a message for, shown right above its card (spike, Rig Alpha).
+ * What started a run nobody typed a message for, shown right above its card.
  * A press in a view is the person's own act, so it sits on their side like a message, but as a
  * small chip: the tab, the words on the button, the item. Pressing it opens that tab. A scheduled
  * pass or Rig's own look is nobody's act: a quiet centred line.

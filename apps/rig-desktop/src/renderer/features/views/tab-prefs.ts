@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /**
- * How one person arranged a space's tabs (spike, Rig Alpha): the order of its view tabs and which
+ * How one person arranged a space's tabs: the order of its view tabs and which
  * ones they hid. Theirs alone and kept on this Mac; a tab's name is the view's own title in its
  * `view.json`, shared with everyone, and is not here.
  */

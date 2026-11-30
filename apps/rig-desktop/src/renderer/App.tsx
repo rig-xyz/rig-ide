@@ -42,14 +42,12 @@ import { shouldShowFirstRun } from '@renderer/features/first-run/first-run-state
 import { NewHome } from '@renderer/features/home-feed/new-home';
 import { markBindingDeleted } from '@renderer/features/home/deleted-rig-store';
 import { Home } from '@renderer/features/home/home';
-import { useAlphaEnabled } from '@renderer/features/home-feed/use-new-home-enabled';
+import { useNewHomeEnabled } from '@renderer/features/home-feed/use-new-home-enabled';
 import { ActivityBell } from '@renderer/features/notifications/activity-bell';
 import {
   useNotificationSummary,
   useNotificationsInvalidation,
 } from '@renderer/features/notifications/use-notifications';
-import { Onboarding } from '@renderer/features/onboarding/onboarding';
-import { deriveOnboardingSteps } from '@renderer/features/onboarding/onboarding-state';
 import { onOpenSpaceRequest } from '@renderer/features/people/open-space-request';
 import {
   deriveRendererBootState,
@@ -314,9 +312,9 @@ export function App() {
     setSettingsPage(page ?? null);
     setSettingsOpen(true);
   }, []);
-  // A click on an invite's notification shows the invites. With Rig Alpha they are listed in
+  // A click on an invite's notification shows the invites. With the new Home they are listed in
   // Settings › Invites (the Activity bell, which listens for the same click, is put away).
-  const invitesInSettings = useAlphaEnabled();
+  const invitesInSettings = useNewHomeEnabled();
   useEffect(() => {
     if (!invitesInSettings) return;
     return events.on(rigOpenInvitesChannel, () => openSettings('invites'));
@@ -477,22 +475,18 @@ export function App() {
   const [chatWidth, setChatWidth] = useState<number>(readStoredChatWidth);
   const chatWidthRef = useRef(chatWidth);
   chatWidthRef.current = chatWidth;
-  // What decides the window's first screen: the first run (Rig Alpha on,
-  // `features/first-run`), the round-H2 onboarding (Alpha off, as the current
-  // release), the new Home or the old one. All from the settings handshake
-  // below, in one read, so a fresh boot never flashes one before another.
+  // What decides the window's first screen: the first run (`features/first-run`),
+  // the new Home or the old one. All from the settings handshake below, in one
+  // read, so a fresh boot never flashes one before another.
   const [gate, setGate] = useState<Pick<
     RigSettings,
     | 'firstRunSeen'
     | 'firstRunProgress'
     | 'hasSeenOnboarding'
     | 'debugMode'
-    | 'alphaEnabled'
     | 'newHomeEnabled'
   > | null>(null);
-  const alphaEnabled = gate?.alphaEnabled === true;
-  // The new Home only counts with Rig Alpha on.
-  const newHomeEnabled = alphaEnabled && gate?.newHomeEnabled === true;
+  const newHomeEnabled = gate?.newHomeEnabled === true;
   const [settingsBootState, setSettingsBootState] = useState<BootDependencyState>('pending');
   const [bootAttempt, setBootAttempt] = useState(0);
   const [bootOverride, setBootOverride] = useState(false);
@@ -543,7 +537,6 @@ export function App() {
         firstRunProgress: settings.firstRunProgress,
         hasSeenOnboarding: settings.hasSeenOnboarding,
         debugMode: settings.debugMode,
-        alphaEnabled: settings.alphaEnabled,
         newHomeEnabled: settings.newHomeEnabled,
       });
       setSettingsBootState('ready');
@@ -1026,8 +1019,8 @@ export function App() {
   // means. The old open-vs-reveal split is gone with the resident tree.
   const boundBindingId = bound?.bindingId ?? null;
   const boundRoot = bound?.root ?? null;
-  // Rig views (spike, Rig Alpha, spaces only): `views/<name>/index.html` is a view, not a web page.
-  const viewsOn = alphaEnabled && boundIsSpace;
+  // Rig views (spaces only): `views/<name>/index.html` is a view, not a web page.
+  const viewsOn = boundIsSpace;
   const openFile = useCallback(
     (absPath: string) => {
       const relPath = boundRoot ? relPathFromRoot(boundRoot, absPath) : '';
@@ -1380,7 +1373,7 @@ export function App() {
           : undefined
       }
       onOpenSession={inSpace ? openSession : undefined}
-      // Rig Alpha: the Room's dock is the pill down its right edge, with the space's standing work.
+      // The Room's dock is the pill down its right edge, with the space's standing work.
       factory={inSpace && viewsOn ? { views: spaceViewInfo, onOpenView: openView } : undefined}
       // The space panel IS the rig's pinned card (a space is a rig binding),
       // plus the Room's agent rows. Full-width layout only, as for rigs.
@@ -1488,10 +1481,9 @@ export function App() {
   // ahead of the settings change that follows.
   // Home fades in where the first run's stage dissolved, once.
   const [arrivedFromFirstRun, setArrivedFromFirstRun] = useState(false);
-  // A simulated replay (always, with Alpha off: `FirstRun`) wrote nothing, so the real gate stays.
+  // A simulated replay wrote nothing, so the real gate stays.
   const simulatedReplay = useRef(false);
-  simulatedReplay.current =
-    firstRunDebug.replaying && (firstRunDebug.simulation !== null || !alphaEnabled);
+  simulatedReplay.current = firstRunDebug.replaying && firstRunDebug.simulation !== null;
   const onFirstRunDone = useCallback(() => {
     if (!simulatedReplay.current)
       setGate(
@@ -1500,13 +1492,11 @@ export function App() {
       );
     setArrivedFromFirstRun(true);
   }, []);
-  // Rig Alpha's (Settings › Advanced) until it's seen, or replayed from the debug harness in this
-  // window until the replay ends (only simulated with Alpha off: `FirstRun`).
-  const firstRunOpen =
-    gate !== null &&
-    ((alphaEnabled && shouldShowFirstRun(gate.firstRunSeen)) || firstRunDebug.replaying);
-  // Starting the first run from Settings (turning Rig Alpha on, or a replay) closes Settings behind
-  // it. It can open again over the first run (its gear, or ⌘,), so Rig Alpha can always be turned off.
+  // Once for everyone until it's seen (someone who used Rig before gets its returning path), or
+  // replayed from the debug harness in this window until the replay ends.
+  const firstRunOpen = gate !== null && (shouldShowFirstRun(gate.firstRunSeen) || firstRunDebug.replaying);
+  // Starting the first run from Settings (a replay) closes Settings behind it. It can open again
+  // over the first run (its gear, or ⌘,).
   // The first run draws its own Settings sheet, and that one must never be created already open:
   // opened and closed within one frame, the dialog stays in the page, invisible, and takes every
   // click meant for the first run ("Get started" did nothing until the window was reloaded). So it
@@ -1517,19 +1507,7 @@ export function App() {
     setSettingsClosedForFirstRun(firstRunOpen);
   }, [firstRunOpen]);
 
-  // With Rig Alpha off, a new install gets the current release's onboarding, as before Alpha.
-  const onOnboardingComplete = useCallback(() => {
-    setGate((current) => current && { ...current, hasSeenOnboarding: true });
-    void rpc.rig.settings.set({ hasSeenOnboarding: true });
-  }, []);
-  const onboardingSteps = firstRunOpen
-    ? []
-    : deriveOnboardingSteps({
-        hasSeenOnboarding: alphaEnabled || (gate?.hasSeenOnboarding ?? true),
-        signedIn: authStatusQuery.data?.signedIn ?? false,
-      });
-
-  const canOpenNativeSettings = rendererBootState === 'ready' && onboardingSteps.length === 0;
+  const canOpenNativeSettings = rendererBootState === 'ready';
   const nativeCloseTarget = deriveNativeCloseTarget({
     settingsOpen,
     hasRig: bound !== null,
@@ -1600,7 +1578,6 @@ export function App() {
           firstRunSeen={gate.firstRunSeen}
           hasSeenOnboarding={gate.hasSeenOnboarding}
           progress={gate.firstRunProgress}
-          alpha={alphaEnabled}
           debug={firstRunDebugAvailable(gate.debugMode)}
           onDone={onFirstRunDone}
           onOpenSession={continueSession}
@@ -1616,10 +1593,6 @@ export function App() {
         />
       </>
     );
-  }
-
-  if (onboardingSteps.length > 0) {
-    return <Onboarding steps={onboardingSteps} onComplete={onOnboardingComplete} />;
   }
 
   const chrome = topbarChrome(rigView ? { isSpace: rigViewIsSpace, layout } : null);
@@ -2180,7 +2153,7 @@ export function Topbar({
   /** Room chrome round: the doc open beside a space's Room, if any — extends the breadcrumb with `› name ×`. */
   docBreadcrumb?: { name: string; onClose: () => void } | null;
 }) {
-  const alphaOn = useAlphaEnabled();
+  const bellPutAway = useNewHomeEnabled();
   return (
     // The window is `titleBarStyle: 'hiddenInset'` (main/app/window.ts) — no
     // native title bar, just the traffic lights at (10, 10). This header is
@@ -2317,8 +2290,8 @@ export function Topbar({
         {/* Invites addressed to me, then Activity (mentions, replies, your
             agents' news). Renders nothing signed out; accent count dot only
             when something is waiting. Sits between the avatar and the gear. */}
-        {/* With Rig Alpha the bell is put away for now: what needs the person is the Feed's and each space's own job. */}
-        {!alphaOn && (
+        {/* With the new Home the bell is put away for now: what needs the person is the Feed's and each space's own job. */}
+        {!bellPutAway && (
           <ActivityBell onOpenPath={onOpenPath} onOpenTarget={(target) => onOpenSpaceAt?.(target)} />
         )}
         <Tooltip>

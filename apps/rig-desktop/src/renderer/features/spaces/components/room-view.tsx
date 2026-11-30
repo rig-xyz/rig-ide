@@ -75,7 +75,6 @@ import { useSpacesChatView } from '../use-chat-view';
 import { ReactionsContext, type ReactionsApi } from './reactions';
 import { AgentSetupDialog } from '@renderer/features/agents/agent-install';
 import { AgentProblemLine } from '@renderer/features/agents/agent-problem-line';
-import { useAlphaEnabled } from '@renderer/features/home-feed/use-new-home-enabled';
 import { openInviteForm } from '@renderer/features/rig-share/open-invite';
 import { AgentRows, SpaceChipSummary } from './agent-rows';
 import { SpaceRail } from './space-rail';
@@ -232,7 +231,7 @@ export function RoomLoadingSkeleton() {
 }
 
 /**
- * A space with nothing in it yet: what it is, and three ways in (four with Rig Alpha: handing off recurring work). While the
+ * A space with nothing in it yet: what it is, and four ways in, the last handing off recurring work. While the
  * Room is still opening, the loading skeleton. Ask names the agent you have
  * on this Mac; with none, it offers to set one up and Invite opens the
  * invite form instead of asking an agent to invite.
@@ -242,7 +241,6 @@ export function RoomWelcome({
   connecting,
   hasSkills,
   agent,
-  standingWork,
   onPrefill,
   onInvite,
   onSetUpAgent,
@@ -252,8 +250,6 @@ export function RoomWelcome({
   hasSkills: boolean;
   /** Your agent the buttons use: the first one set up on this Mac; null for none. */
   agent: AgentKind | null;
-  /** Rig Alpha: also offer a way in to recurring work. */
-  standingWork: boolean;
   onPrefill: (text: string) => void;
   onInvite: () => void;
   onSetUpAgent: () => void;
@@ -296,7 +292,7 @@ export function RoomWelcome({
             Set up an agent
           </button>
         )}
-        {standingWork && agent && (
+        {agent && (
           <button
             type="button"
             className={action}
@@ -431,7 +427,7 @@ export function RoomView({
   /** Opens one of your own sessions in this space beside the Room; the dock lists them under "Just you". */
   onOpenSession?: (sessionId: string) => void;
   /**
-   * Rig Alpha, in a space: the dock is the pill down the right edge (`factory-pill.tsx`), with the
+   * In a space: the dock is the pill down the right edge (`factory-pill.tsx`), with the
    * space's standing work at its head. Absent: the horizontal dock, as it always was.
    */
   factory?: Pick<FactoryPillProps, 'views' | 'onOpenView'>;
@@ -1039,7 +1035,6 @@ export function RoomView({
     },
     [source, selfUserId]
   );
-  const alphaEnabled = useAlphaEnabled();
   const availableAgents = useAvailableAgents();
   const elsewhereAgents = useOtherMacsAgents();
   // Your agents a message can ask: the ones this Mac runs and the ones your
@@ -1109,7 +1104,7 @@ export function RoomView({
   ) => {
     if (!(source instanceof RelayRoomSource) || !snapshot) return;
     // A command for Rig, not a message: nothing is posted to the Room.
-    const command = roomCommand(text, alphaEnabled);
+    const command = roomCommand(text);
     if (command) {
       const failed = (title: string) => () => {
         restore(text);
@@ -1664,7 +1659,7 @@ export function RoomView({
     </OpenPageContext.Provider>
   );
   const threadSnapshot = shownSnapshot ?? room;
-  // Rig Alpha: the dock as the pill down the right edge, with or without the pinned panel to open.
+  // The dock as the pill down the right edge, with or without the pinned panel to open.
   // The space's views, for lines in the transcript that point at a tab (what started a run).
   // (Not memoised: this sits after the Room's early returns, where a hook may not go.)
   const viewLinks: SpaceViewLinks | null = factory
@@ -1892,7 +1887,6 @@ export function RoomView({
               // Not known yet: Claude, as before. Known: the first one this Mac
               // runs, else one your other Mac runs.
               agent={availableAgents ? (availableAgents[0] ?? elsewhereAgents?.[0] ?? null) : 'claude'}
-              standingWork={alphaEnabled}
               onPrefill={(text) => setPrefill({ text, nonce: Date.now() })}
               onInvite={openInviteForm}
               onSetUpAgent={() => setSetUpAgent('none')}

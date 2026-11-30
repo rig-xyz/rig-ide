@@ -1,4 +1,3 @@
-import { useAlphaEnabled } from '@renderer/features/home-feed/use-new-home-enabled';
 import { tailMode } from '@emdash/chat-ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -1845,8 +1844,6 @@ const SessionComposerFooter = observer(function SessionComposerFooter({
   const working = live?.affordances.isWorking ?? false;
   const [posting, setPosting] = useState<'idle' | 'busy' | 'done'>('idle');
   useEffect(() => setPosting('idle'), [answer]);
-  // Posting a session's answer to the Room comes with side chats: Rig Alpha.
-  const alpha = useAlphaEnabled();
   const post = () => {
     if (!answer || posting !== 'idle') return;
     setPosting('busy');
@@ -1867,7 +1864,7 @@ const SessionComposerFooter = observer(function SessionComposerFooter({
       <span className="min-w-0 flex-1 truncate">
         {store?.kind === 'replay' ? 'Only you see this session. Sending picks it back up.' : 'Only you see this session.'}
       </span>
-      {alpha && answer && !working && (
+      {answer && !working && (
         <button
           type="button"
           onClick={post}

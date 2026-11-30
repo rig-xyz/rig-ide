@@ -3,7 +3,7 @@ import { RigChatStore } from '../rig-chat-store';
 import { rigSessionRegistry } from './rig-session-registry';
 
 /**
- * A side chat (spike, Rig Alpha): a session of your own in a space, started by you from the Room
+ * A side chat: a session of your own in a space, started by you from the Room
  * ("/side …" in the composer, or the "+" under the space's tabs). Only you see it; it opens as a
  * tab beside the Room and is one of the space's own chats like any Rig started for you
  * (`start-in-space.ts`).

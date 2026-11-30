@@ -9,7 +9,7 @@ import { useViewTurnsRunning } from './view-activity';
 const JUST_SCHEDULED_MS = 60_000;
 
 /**
- * What the space's standing work needs to be drawn (spike, Rig Alpha), for the tabs rail and the
+ * What the space's standing work needs to be drawn, for the tabs rail and the
  * pill down the Room's right edge: the runtime's state, the views a turn was just started from,
  * the schedules that appeared while the space was open, and a clock that moves every minute.
  */

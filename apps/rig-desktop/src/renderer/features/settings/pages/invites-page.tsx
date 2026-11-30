@@ -8,7 +8,7 @@ import { SettingsRow, SettingsRows } from '../settings-row';
 
 /**
  * Settings › Invites: the invites addressed to you, one row each, with Accept and Decline. With
- * Rig Alpha on this is where invites live (the Activity bell is put away): the page's entry in
+ * the new Home this is where invites live (the Activity bell is put away): the page's entry in
  * Settings' list and your row at the foot of the sidebar both carry their count. With none, one
  * row says so and names the address they were looked up for.
  */

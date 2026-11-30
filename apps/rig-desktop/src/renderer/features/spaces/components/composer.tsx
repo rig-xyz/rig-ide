@@ -1,7 +1,6 @@
 import { AtSign, Check, ChevronDown, CornerDownLeft, CornerUpLeft, FileText, Paperclip, Smile, Sparkles, Terminal } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { WILL_SEND_WHEN_ONLINE } from '@renderer/features/home/home-connection';
-import { useAlphaEnabled } from '@renderer/features/home-feed/use-new-home-enabled';
 import { cn } from '@renderer/lib/utils';
 import { formatFileTag, rankTaggableFiles, type TaggableFile } from '@shared/rig/file-tags';
 import { isLargeBatch, type ComposerAttachment } from '../attachments';
@@ -474,13 +473,11 @@ export function Composer({
     textareaRef.current?.focus();
   };
 
-  // Rig Alpha: side chats (the "/side" command), and a plain message going to your agent when you're alone.
-  const alpha = useAlphaEnabled();
   const items: MenuItem[] = useMemo(() => {
     if (skillQuery !== null) {
       const q = skillQuery.toLowerCase();
       // Rig's own commands first: picking one runs it, nothing is posted to the Room.
-      const listed = matchCommands ? matchCommands(skillQuery) : matchRoomCommands(skillQuery, alpha);
+      const listed = matchCommands ? matchCommands(skillQuery) : matchRoomCommands(skillQuery);
       const commands: MenuItem[] = listed.map((command) => ({
         key: `command-${command.id}`,
         section: 'Rig',
@@ -578,7 +575,7 @@ export function Composer({
     }
     return [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skillQuery, mentionQuery, fileQuery, emojiQuery, emojiIndex, spaceFiles, skills, members, offered, runnable, busyAgents, people, alpha, matchCommands]);
+  }, [skillQuery, mentionQuery, fileQuery, emojiQuery, emojiIndex, spaceFiles, skills, members, offered, runnable, busyAgents, people, matchCommands]);
 
   const menuOpen = items.length > 0 && dismissedFor !== value;
   // Skills, files and emoji open the list above the input; people and agents the pill row.
@@ -651,9 +648,9 @@ export function Composer({
   const docPill = agentPill && openDoc && !droppedDoc ? openDoc : null;
   // The pill stays only while it's still where the message goes (another agent chosen in the menu drops it).
   const shownOwnPill = ownPill && (override?.kind !== 'agent' || override.agent === ownPill.agent) ? ownPill : null;
-  // Alone with your agent (Rig Alpha): nobody else joined or invited, so a plain message is for it. An @ of anyone is never taken over.
+  // Alone with your agent: nobody else joined or invited, so a plain message is for it. An @ of anyone is never taken over.
   const solo =
-    alpha && !hasMention(value) ? soloAgent({ people: members.length, invited, runnable: runnable.map((a) => a.agent) }) : null;
+    !hasMention(value) ? soloAgent({ people: members.length, invited, runnable: runnable.map((a) => a.agent) }) : null;
   const decision = decideSend({
     text: value,
     solo,
