@@ -6,14 +6,15 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 /**
  * The empty Feed after Not now: Rig has never read for them, so it offers
  * Catch me up, which starts the catch-up; once Rig has read, it's the plain
- * empty line.
+ * empty line, which without Rig Alpha says where to let Rig read on its own.
  */
 
 const orch = vi.hoisted(() => ({
   since: vi.fn(),
   catchUpNow: vi.fn(),
 }));
-vi.mock('@renderer/lib/ipc', () => ({ rpc: { rig: { orch } }, events: { on: () => () => {} } }));
+const settings = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('@renderer/lib/ipc', () => ({ rpc: { rig: { orch, settings } }, events: { on: () => () => {} } }));
 
 import { FeedEmpty } from '@renderer/features/home-feed/catch-me-up';
 
@@ -26,6 +27,7 @@ let root: Root;
 beforeEach(() => {
   orch.since.mockReset();
   orch.catchUpNow.mockReset();
+  settings.get.mockResolvedValue({ alphaEnabled: false });
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -35,11 +37,11 @@ afterEach(() => {
   host.remove();
 });
 
-const mount = async () => {
+const mount = async (onOpenAdvanced?: () => void) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <FeedEmpty live />
+        <FeedEmpty live onOpenAdvanced={onOpenAdvanced} />
       </QueryClientProvider>
     )
   );
@@ -69,10 +71,35 @@ describe('the empty Feed', () => {
     await vi.waitFor(() => expect(q('[data-testid="feed-catch-me-up"]')).not.toBeNull());
   });
 
-  it('is the plain line once Rig has read for them', async () => {
+  it('is the plain line once Rig has read for them, and says where Rig Alpha is', async () => {
+    orch.since.mockResolvedValue({ success: true, data: { since: '2026-10-27T09:00:00.000Z' } });
+    const onOpenAdvanced = vi.fn();
+    await mount(onOpenAdvanced);
+    await vi.waitFor(() => expect(host.textContent).toContain('Nothing waiting on you.'));
+    expect(q('[data-testid="feed-catch-me-up"]')).toBeNull();
+    expect(q('[data-testid="feed-reads-when-asked"]')?.textContent).toContain('Rig reads when you ask.');
+    await act(async () => q('[data-testid="feed-open-advanced"]')!.click());
+    expect(onOpenAdvanced).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing more with Rig Alpha on: Rig reads on its own', async () => {
+    settings.get.mockResolvedValue({ alphaEnabled: true });
     orch.since.mockResolvedValue({ success: true, data: { since: '2026-10-27T09:00:00.000Z' } });
     await mount();
     await vi.waitFor(() => expect(host.textContent).toContain('Nothing waiting on you.'));
-    expect(q('[data-testid="feed-catch-me-up"]')).toBeNull();
+    await act(async () => new Promise((r) => setTimeout(r, 50)));
+    expect(q('[data-testid="feed-reads-when-asked"]')).toBeNull();
+  });
+
+  it('tells someone never read for what happens after Catch me up', async () => {
+    orch.since.mockResolvedValue({ success: true, data: { since: null } });
+    await mount();
+    await vi.waitFor(() => expect(q('[data-testid="feed-catch-me-up"]')).not.toBeNull());
+    expect(q('[data-testid="feed-catch-me-up"]')!.textContent).toContain('After that, Rig reads when you ask');
+    settings.get.mockResolvedValue({ alphaEnabled: true });
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await mount();
+    await vi.waitFor(() => expect(q('[data-testid="feed-catch-me-up"]')?.textContent).toContain('Rig keeps up on its own'));
   });
 });

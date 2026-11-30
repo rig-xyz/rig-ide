@@ -55,8 +55,8 @@ export function WelcomeStep({ env, plan, onNext, advancing, setFieldLook }: Step
             style={{ animationDelay: '160ms' }}
           >
             {back
-              ? 'Rig now keeps up with your tools and gets work ready before you ask. Your spaces stay exactly as they are.'
-              : 'Rig is your Claude, working ahead of you. It keeps up with your tools and gets things ready while you’re busy with everything else.'}
+              ? 'Rig now reads your tools and gets the work ready for you to decide. Your spaces stay exactly as they are.'
+              : 'Rig is your Claude, working ahead of you. It reads your tools and gets things ready while you’re busy with everything else.'}
           </p>
           <div className="flex flex-col gap-3 pt-1">
             {PROMISES.map(({ icon: Icon, title, body }, k) => (

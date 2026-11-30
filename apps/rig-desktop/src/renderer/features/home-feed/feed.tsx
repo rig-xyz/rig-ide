@@ -24,12 +24,15 @@ export function Feed({
   focusId,
   onFocused,
   onFocus,
+  onOpenAdvanced,
 }: {
   /** An item to bring into view as the Feed opens (a pill clicked in the folded dock). */
   focusId?: string | null;
   onFocused?: () => void;
   /** Brings an item into view (from the Connectors side). */
   onFocus?: (itemId: string | null) => void;
+  /** Settings › Advanced, where Rig Alpha lets Rig read on its own. */
+  onOpenAdvanced?: () => void;
 }) {
   const { state, dispatch, counts, connectors, feedStatus, demo } = useHome();
   const panel = state.panel;
@@ -114,7 +117,7 @@ export function Feed({
                   <Group title="Needs you" tone="warn" entries={needs} />
                   <Group title={state.fromRelay ? 'Claude can take' : 'Up next'} tone="accent" entries={next} />
                   {live && <ClaudeOnIt withHead={!next.length} />}
-                  {!needs.length && !next.length && feedStatus.kind !== 'loading' && <FeedEmpty live={live} />}
+                  {!needs.length && !next.length && feedStatus.kind !== 'loading' && <FeedEmpty live={live} onOpenAdvanced={onOpenAdvanced} />}
                   {live && <SetAside />}
                 </>
               )}

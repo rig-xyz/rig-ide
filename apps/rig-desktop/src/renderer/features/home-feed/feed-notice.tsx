@@ -20,7 +20,7 @@ export function FeedNotice({ status }: { status: Notice }) {
   if (status.kind === 'signed-out') {
     return (
       <Panel title="Sign in to see your Feed" data-feed-notice="signed-out">
-        <p>Rig reads your work while you're away and puts what needs you here. {status.message}</p>
+        <p>Once Rig reads your tools, what needs you shows up here. {status.message}</p>
         {error && <p className="text-status-error">{error}</p>}
         <ActionButton variant="primary" size="sm" icon={LogIn} disabled={phase !== 'idle'} onClick={() => void signIn()}>
           {phase === 'idle' ? 'Sign in to Rig' : 'Waiting for sign-in…'}
