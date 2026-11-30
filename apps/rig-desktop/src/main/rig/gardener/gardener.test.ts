@@ -37,6 +37,7 @@ function setup(over: Partial<GardenerDeps> & { list?: Space[]; records?: Record<
     spaces: async () => list ?? [space()],
     busy: () => false,
     lastTurnAt: (): number | null => NOW - 2 * GARDENER_QUIET_MS,
+    factory: async () => true,
     fingerprint,
     facts: async () => ({ views: '[]', doctor: null }),
     run: async (spec) => {
@@ -95,6 +96,7 @@ describe('createGardener: when it starts', () => {
     ['a turn in progress', { busy: () => true }],
     ['under 10 minutes of quiet', { lastTurnAt: () => quietFor(GARDENER_QUIET_MS - 1) }],
     ['no stored turn', { lastTurnAt: () => null }],
+    ['a space with no views', { factory: async () => false }],
     ['an unreadable folder', { fingerprint: async () => null }],
   ];
   it.each(skips)('skips for %s', async (_name, over) => {
@@ -125,6 +127,7 @@ describe('createGardener: when it starts', () => {
       { busy: () => true },
       { lastTurnAt: () => null },
       { records: { bnd_1: record({ lastStartedMs: NOW - 1 }) } },
+      { factory: async () => false },
     ]) {
       const { gardener, fingerprint } = setup(over);
       await gardener.tick();

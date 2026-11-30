@@ -511,7 +511,7 @@ async function listSpaceFiles(root: string): Promise<{ relPath: string; mtimeMs:
 }
 
 /**
- * Starts the gardener (`gardener/gardener.ts`): about once an hour per space, and only when
+ * Starts the gardener (`gardener/gardener.ts`): about once an hour per factory, and only when
  * something changed, one quiet turn in the owner's own session that follows the `rig-gardener`
  * skill. Only the owner's app on the Mac they used last runs it.
  */
@@ -547,6 +547,7 @@ export function wireGardener(): void {
     },
     busy: (bindingId, userId) => spacesDispatchController.currentRunId(bindingId, userId, 'claude') !== null,
     lastTurnAt: (bindingId, userId) => spaceSessionStore().get(`${bindingId}::${userId}::claude`)?.lastTurnAt ?? null,
+    factory: async (path) => (await readSpaceViews(path)).some((view) => view.meta !== null),
     fingerprint: async (path) => {
       const files = await listSpaceFiles(path);
       return files ? spaceFingerprint(files) : null;

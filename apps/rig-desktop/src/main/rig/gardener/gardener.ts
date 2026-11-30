@@ -1,8 +1,8 @@
 import { isGeneratedSpaceName } from '@shared/rig/space-names';
 
 /**
- * The gardener's plumbing (spike, Rig Alpha). About once an hour per space, and only when
- * something in the space changed, Rig starts one short turn in the space owner's own Claude
+ * The gardener's plumbing. About once an hour per factory (a space with at least one view), and
+ * only when something in it changed, Rig starts one short turn in the space owner's own Claude
  * session. What that turn does is decided by the words of the bundled `rig-gardener` skill; this
  * file only keeps time, decides whether a turn may start at all, and writes down what Rig alone
  * can know (when it started, how it ended, what the space looked like afterwards).
@@ -58,6 +58,8 @@ export type GardenerDeps = {
   spaces: () => Promise<{ bindingId: string; path: string; name: string; role: string }[]>;
   busy: (bindingId: string, userId: string) => boolean;
   lastTurnAt: (bindingId: string, userId: string) => number | null;
+  /** The space is a factory: it has at least one view. Other spaces are never looked over. */
+  factory: (path: string) => Promise<boolean>;
   fingerprint: (path: string) => Promise<string | null>;
   facts: (space: { bindingId: string; path: string }) => Promise<{ views: string; doctor: string | null }>;
   run: (spec: {
@@ -170,6 +172,7 @@ export function createGardener(deps: GardenerDeps): { tick(): Promise<string | n
         const checked = lastChecked.get(space.bindingId);
         if (checked !== undefined && now - checked < GARDENER_CHECK_EVERY_MS) continue;
         lastChecked.set(space.bindingId, now);
+        if (!(await deps.factory(space.path))) continue;
         const before = await deps.fingerprint(space.path);
         if (before === null || before === record.fingerprint) continue;
 
