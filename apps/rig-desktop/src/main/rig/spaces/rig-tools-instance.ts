@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { err, ok, type Result } from '@emdash/shared';
 import { rigAccountController } from '../account';
-import { VIEW_LOOK_TOOL, viewLookTool } from '../views/view-look';
+import { viewLookTool } from '../views/view-look';
 import { homeLayoutSync } from '../home-layout';
 import { rigHomeLayoutChangedChannel } from '@shared/rig/home-layout';
 import { resolveLocalPathsImpl } from '../recent-rigs';
@@ -168,7 +168,6 @@ const backend: RigToolsBackend = {
   },
   // The asker is the one signed in here (checked first): their Topics setting decides whether the dock shows.
   topicsOnHere: () => rigSettingsStore.get().roomThemesEnabled === true,
-  alphaOn: () => rigSettingsStore.get().alphaEnabled,
   // The control plane; imported lazily, since it reaches the dispatcher, which imports this module.
   homeNav: {
     layout: () => homeLayoutSync.get(),
@@ -210,6 +209,4 @@ const backend: RigToolsBackend = {
 export const rigToolsServer = createRigToolsServer({
   backend,
   extraTools: [...browserRigTools(api), viewLookTool()],
-  // Looking at a view is for spaces that have views: Rig Alpha.
-  alphaOnly: new Set([VIEW_LOOK_TOOL]),
 });

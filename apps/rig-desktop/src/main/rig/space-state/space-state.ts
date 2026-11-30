@@ -10,7 +10,7 @@ import type {
 import { viewNextDueMs, type ViewAt } from '@shared/rig/views';
 
 /**
- * What this Mac knows about a space's standing work and turns (spike, Rig Alpha): per view, its
+ * What this Mac knows about a space's standing work and turns: per view, its
  * schedule, whose session runs it, the last refresh, when it is next due and why a due refresh was
  * skipped; per turn this Mac runs, what started it, its state and its step in plain words. The
  * renderer reads it over IPC (`spaceState`); a later orchestrator tool reads the same object, so

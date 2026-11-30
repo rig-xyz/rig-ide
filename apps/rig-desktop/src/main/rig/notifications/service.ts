@@ -54,7 +54,7 @@ export type NotificationServiceDeps = {
   sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   log: { warn: (msg: string, meta?: Record<string, unknown>) => void };
   /**
-   * Rig Alpha is on, so the bell is put away and the Dock counts invites and spaces instead
+   * The new Home is on, so the bell is put away and the Dock counts invites and spaces instead
    * (`dockCountWithoutBell`). Absent: never.
    */
   bellPutAway?: () => boolean;
@@ -327,7 +327,7 @@ export class NotificationService {
   }
 
   /**
-   * The Dock shows what the bell keeps for you (`dockCount`). With the bell put away (Rig Alpha)
+   * The Dock shows what the bell keeps for you (`dockCount`). With the bell put away (the new Home)
    * it shows invites plus what waits in your spaces; an invite count that could not be read
    * falls back to the unread invite rows.
    */

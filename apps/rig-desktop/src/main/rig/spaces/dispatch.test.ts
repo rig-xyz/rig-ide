@@ -2825,11 +2825,10 @@ describe('rig tools', () => {
     expect(rules(false)).not.toContain('rig_topic_show');
   });
 
-  it("tells the session about its owner's Feed only with Rig Alpha on", () => {
+  it("tells the session about its owner's Feed only when it has the tools to read it", () => {
     const feedLine = "Your owner's Feed is what Rig puts in front of them";
-    expect(spaceRules({ bindingId: 'b', agent: 'claude', rigTools: true })).not.toContain(feedLine);
-    expect(spaceRules({ bindingId: 'b', agent: 'claude', rigTools: true, feed: true })).toContain(feedLine);
-    expect(spaceRules({ bindingId: 'b', agent: 'claude', rigTools: false, feed: true })).not.toContain(feedLine);
+    expect(spaceRules({ bindingId: 'b', agent: 'claude', rigTools: true })).toContain(feedLine);
+    expect(spaceRules({ bindingId: 'b', agent: 'claude', rigTools: false })).not.toContain(feedLine);
   });
 
   it('sends older or full chat messages to rig_chat_read, not the skill, when the agent has the tools', () => {
@@ -3131,7 +3130,7 @@ describe('what each agent is told about its space', () => {
     space.files['CLAUDE.md'] = '@AGENTS.md\n\nBe brief.\n';
     const second = createSpacesDispatcher({ api, acp: fake2.acp, resolveWorkspace: async () => '/rigs/one', readSpaceFile: space.read });
     await second.dispatch(makeRequest());
-    expect(fake2.started[0]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'claude', rigTools: false }));
+    expect(fake2.started[0]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'claude', rigTools: false, views: { ownerUserId: 'owner-1' } }));
   });
 
   it('passes AGENTS.md on a resume too, and reloads an idle Claude session when AGENTS.md changes', async () => {
@@ -3184,7 +3183,7 @@ describe('what each agent is told about its space', () => {
     expect(claudeMd[1]).toBeNull();
     expect(claudeMd[2]).toContain('Always answer in German.');
     // Codex reads AGENTS.md itself: its developer instructions are the space's rules alone.
-    expect(fake.started[0]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'codex', rigTools: false }));
+    expect(fake.started[0]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'codex', rigTools: false, views: { ownerUserId: 'owner-1' } }));
   });
 
   it('gives each agent the rules once, with its session, and never with a turn', async () => {
@@ -3201,8 +3200,8 @@ describe('what each agent is told about its space', () => {
     await dispatch(makeRequest({ id: 'r3', targetAgent: 'codex' }));
 
     expect(fake.started.map((s) => s.providerId)).toEqual(['claude', 'codex']);
-    expect(fake.started[0]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'claude', rigTools: true }));
-    expect(fake.started[1]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'codex', rigTools: true }));
+    expect(fake.started[0]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'claude', rigTools: true, views: { ownerUserId: 'owner-1' } }));
+    expect(fake.started[1]!.systemPromptAppend).toBe(spaceRules({ bindingId: 'binding-1', agent: 'codex', rigTools: true, views: { ownerUserId: 'owner-1' } }));
     for (const q of fake.queued) {
       expect(q.hiddenContext).not.toContain('Reply or react');
       expect(q.hiddenContext).not.toContain('<rig_space_rules>');
@@ -3843,11 +3842,10 @@ describe('a quiet turn (quietCard) and one free rename (renameOnce)', () => {
 });
 
 describe('one message, one turn', () => {
-  function setup(...args: [feed?: (() => boolean) | undefined]) {
-    const feed = args.length ? args[0] : () => true;
+  function setup() {
     const fakeApi = makeFakeApi();
     const fake = makeFakeAcp();
-    const dispatcher = createSpacesDispatcher({ api: fakeApi.api, acp: fake.acp, resolveWorkspace: async () => '/rigs/one', feed });
+    const dispatcher = createSpacesDispatcher({ api: fakeApi.api, acp: fake.acp, resolveWorkspace: async () => '/rigs/one' });
     return { ...fakeApi, fake, dispatcher };
   }
   const from = (sourceMessageId: string | null, over: Partial<AgentRequest> = {}) => makeRequest({ sourceMessageId, ...over });
@@ -3885,15 +3883,6 @@ describe('one message, one turn', () => {
     expect(await dispatcher.dispatch(from('m1', { id: 'b' }))).toHaveProperty('runId');
   });
 
-  it('starts two with feed off or absent, as before', async () => {
-    for (const feed of [() => false, undefined]) {
-      const { createdRuns, dispatcher } = setup(feed);
-      await dispatcher.dispatch(from('m1', { id: 'a' }));
-      await dispatcher.dispatch(from('m1', { id: 'b' }));
-      expect(createdRuns).toHaveLength(2);
-    }
-  });
-
   it('leaves requests with no source message alone', async () => {
     const { createdRuns, dispatcher } = setup();
     await dispatcher.dispatch(from(null, { id: 'a' }));
@@ -3903,12 +3892,12 @@ describe('one message, one turn', () => {
 });
 
 describe('reading a file of the space', () => {
-  async function setup(feed: (() => boolean) | undefined) {
+  async function setup() {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'rig-read-')));
     writeFileSync(join(dir, 'plan.md'), 'hi');
     const fakeApi = makeFakeApi();
     const fake = makeFakeAcp();
-    const dispatcher = createSpacesDispatcher({ api: fakeApi.api, acp: fake.acp, resolveWorkspace: async () => dir, feed });
+    const dispatcher = createSpacesDispatcher({ api: fakeApi.api, acp: fake.acp, resolveWorkspace: async () => dir });
     const result = await dispatcher.dispatch(makeRequest());
     if (!('runId' in result)) throw new Error('expected a run');
     const conversationId = fake.started[0].conversationId;
@@ -3921,8 +3910,8 @@ describe('reading a file of the space', () => {
     });
   const kinds = (posted: Array<{ kinds: string[] }>) => posted.flatMap((p) => p.kinds);
 
-  it('allows it once and holds nothing, with feed on', async () => {
-    const t = await setup(() => true);
+  it('allows it once and holds nothing', async () => {
+    const t = await setup();
     t.fake.emitPermissionRequest(t.conversationId, read(join(t.dir, 'plan.md')));
     await vi.waitFor(() =>
       expect(t.fake.resolvedPermissions).toEqual([{ conversationId: t.conversationId, requestId: 'perm-1', optionId: 'allow-once' }])
@@ -3932,21 +3921,11 @@ describe('reading a file of the space', () => {
     t.cleanup();
   });
 
-  it('holds it for the owner with feed absent', async () => {
-    const t = await setup(undefined);
-    t.fake.emitPermissionRequest(t.conversationId, read(join(t.dir, 'plan.md')));
+  it('holds a command for the owner', async () => {
+    const t = await setup();
+    t.fake.emitPermissionRequest(t.conversationId, makePermissionRequest());
     await vi.waitFor(() => expect(kinds(t.postedEvents)).toContain('permission_requested'));
     expect(t.fake.resolvedPermissions).toEqual([]);
     t.cleanup();
-  });
-
-  it('holds a command for the owner either way', async () => {
-    for (const feed of [() => true, undefined]) {
-      const t = await setup(feed);
-      t.fake.emitPermissionRequest(t.conversationId, makePermissionRequest());
-      await vi.waitFor(() => expect(kinds(t.postedEvents)).toContain('permission_requested'));
-      expect(t.fake.resolvedPermissions).toEqual([]);
-      t.cleanup();
-    }
   });
 });

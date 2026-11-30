@@ -211,11 +211,8 @@ export function readerScope(ownerUserId: string, cwd: string): RigToolScope {
   return { bindingId: READER_BINDING, ownerUserId, agent: 'claude', cwd };
 }
 
-/** The Feed's tools a space session gets (`orchestratorTools`): listed only with Rig Alpha on. */
 /** Home's tool for arranging the person's list of spaces; only Home's session is given it. */
 export const NAV_TOOL = 'rig_nav';
-
-export const FEED_RIG_TOOLS: ReadonlySet<string> = new Set(['rig_query', 'rig_get', 'rig_act', 'rig_start', NAV_TOOL]);
 
 export interface RigToolsBackend {
   /** The signed-in account's relay user id. */
@@ -298,8 +295,6 @@ export interface RigToolsBackend {
   };
   /** The control plane's four primitives (orch/actions.ts); absent when this version has none. */
   orch?: OrchPrimitives;
-  /** Rig Alpha (Settings › Advanced): with it off, space sessions get none of the Feed's tools. Omitted: on. */
-  alphaOn?(): boolean;
 }
 
 export type RigToolContent = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: 'image/png' };

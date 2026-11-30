@@ -198,12 +198,8 @@ void app.whenReady().then(async () => {
   }
 
   rigSettingsStore.initialize();
-  // Rig Alpha: the skills for views and standing work, beside the rig skill; again when Alpha is turned on.
-  const installViewSkillsIfAlpha = () => {
-    if (rigSettingsStore.get().alphaEnabled) void installViewSkills();
-  };
-  installViewSkillsIfAlpha();
-  rigSettingsStore.subscribe(installViewSkillsIfAlpha);
+  // The skills for views and standing work, beside the rig skill.
+  void installViewSkills();
   rigSettingsStore.subscribe((settings) => {
     events.emit(rigSettingsChangedChannel, settings);
   });

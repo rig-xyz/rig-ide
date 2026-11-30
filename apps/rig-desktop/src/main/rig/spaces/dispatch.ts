@@ -580,9 +580,7 @@ export function spaceRules(spec: {
   bindingId: string;
   agent: SessionAgent;
   rigTools: boolean;
-  /** Rig Alpha on: the owner's Feed, and the tools that read and correct it. */
-  feed?: boolean;
-  /** Rig Alpha on: this space can carry views and standing work, built with the bundled skills; the owner's relay id, for data written against a person. */
+  /** This space can carry views and standing work, built with the bundled skills; the owner's relay id, for data written against a person. */
   views?: { ownerUserId: string };
 }): string {
   const { rigTools } = spec;
@@ -625,11 +623,7 @@ export function spaceRules(spec: {
       'The space conversation you get each turn is only the latest messages, and long ones are cut. For older messages, a message in full, or to find what someone said, use rig_chat_read.',
       "To look at a web page posted or pinned in the space, like a Claude artifact or a Google Doc, use rig_browser_pins, rig_browser_read and rig_browser_screenshot with its link. They open it as your owner, read only, without moving anyone's view. Read a board in full or screenshot it rather than guessing at small text. They also take an html file in the space by its path.",
       'To show the person who asked you a web page or a file from the space, call rig_browser_open instead of only naming it.',
-      'To show them only one topic of the chat, call rig_topic_show with its name.'
-    );
-  }
-  if (rigTools && spec.feed) {
-    lines.push(
+      'To show them only one topic of the chat, call rig_topic_show with its name.',
       "Your owner's Feed is what Rig puts in front of them, and it's private to them. Only their own requests may read or change it: when anyone else asks about it, say it's private and change nothing (Rig refuses it too). When your owner asks about it, or says a card is wrong because it doesn't need them, two cards are one thing or an event is in the wrong place, read it with rig_query and rig_get, then fix it with rig_act to hide, merge or move, giving the reason in their words. Remember that your answer shows in this space's chat, where everyone in it can read it."
     );
   }
@@ -987,8 +981,6 @@ export function createSpacesDispatcher(deps: {
   connectors?: (bindingId: string, agent: SessionAgent) => Promise<SessionConnectors>;
   /** Rig's own tools for the owner's session in this space: the local `rig` MCP server, with that session's token (see `rig-tools-server.ts`). */
   rigTools?: (scope: RigToolScope) => Promise<AcpMcpServerWire | null>;
-  /** Rig Alpha (Settings › Advanced): sessions are told about the owner's Feed only while it's on. Omitted: off. */
-  feed?: () => boolean;
   /** How much of a run in this space the room sees (read once per run). Omitted: everything. */
   roomSees?: (bindingId: string) => RoomSees;
   /** The owner overlay: every event of a run, before the Room-sees filter (see `local-runs.ts`). */
@@ -1288,7 +1280,7 @@ export function createSpacesDispatcher(deps: {
     }
     log.debug('Rig spaces dispatch: permission asked', { kind: request.toolCall.kind, title: request.toolCall.title.slice(0, 120) });
     // Reading a skill the app installed for views (`views/install-skills.ts`) never waits on a card.
-    const skillRead = deps.feed?.() === true ? bundledSkillReadOption(request) : null;
+    const skillRead = bundledSkillReadOption(request);
     if (skillRead && turn) {
       const skillPath = (request.toolCall as { path?: string }).path ?? '';
       void isRealSkillFile(skillPath).then((real) => {
@@ -1300,7 +1292,7 @@ export function createSpacesDispatcher(deps: {
       return;
     }
     // Reading a file inside the space's own folder never waits on a card; the file's real path is checked first.
-    const spaceRead = deps.feed?.() === true && turn ? spaceReadOption(request, session.cwd) : null;
+    const spaceRead = turn ? spaceReadOption(request, session.cwd) : null;
     if (spaceRead && turn) {
       void isRealSpaceFile(session.cwd, spaceRead.target).then((real) => {
         if (!real) return holdForOwner(session, turn, request);
@@ -1505,8 +1497,7 @@ export function createSpacesDispatcher(deps: {
           bindingId,
           agent: providerId,
           rigTools: hasRigTools(list),
-          feed: deps.feed?.() === true,
-          views: deps.feed?.() === true ? { ownerUserId } : undefined,
+          views: { ownerUserId },
         }),
         agentsMd,
       ].filter(Boolean).join('\n\n');
@@ -2169,7 +2160,7 @@ export function createSpacesDispatcher(deps: {
 
   async function dispatch(request: AgentRequest): Promise<ClaimDispatchResult> {
     let askedKey: string | null = null;
-    if (deps.feed?.() === true && request.sourceMessageId) {
+    if (request.sourceMessageId) {
       const key = `${request.bindingId}::${request.targetOwnerUserId}::${request.targetAgent}::${request.sourceMessageId}`;
       const seen = askedSources.get(key);
       if (seen && Date.now() - seen.at < SAME_MESSAGE_MS) return { duplicateOf: seen.runId };

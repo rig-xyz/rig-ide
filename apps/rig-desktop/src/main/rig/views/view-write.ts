@@ -5,7 +5,7 @@ import type { AcpPermissionRequest } from '@emdash/core/acp';
 import { isViewName, viewDataPath, VIEWS_DIR } from '@shared/rig/views';
 
 /**
- * The one write a turn started by a Rig view may make without asking its owner (spike, Rig Alpha):
+ * The one write a turn started by a Rig view may make without asking its owner:
  * that view's own `data.json`. A view's turn is told to end by rewriting it, and a refresh nobody
  * is watching would otherwise sit on an approval card until someone came back.
  *

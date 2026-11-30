@@ -167,7 +167,7 @@ export const notificationService = new NotificationService({
   stream: readSse,
   presenter,
   setBadge,
-  bellPutAway: () => rigSettingsStore.get().alphaEnabled === true,
+  bellPutAway: () => rigSettingsStore.get().newHomeEnabled === true,
   // Imported when asked: the share controller's own imports reach back to this module.
   pendingInvites: async () => {
     const listed = await (await import('../rig-share')).rigShareController.listMyInvites();

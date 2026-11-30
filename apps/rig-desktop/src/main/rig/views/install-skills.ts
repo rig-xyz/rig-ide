@@ -4,12 +4,12 @@ import { dirname, join } from 'node:path';
 import { log } from '@main/lib/logger';
 
 /**
- * The skills that teach a space's agent to build views and standing work (spike, Rig Alpha). They
+ * The skills that teach a space's agent to build views and standing work. They
  * ship with the app and are written beside the rig skill, in the member's own skill folders
  * (`~/.claude/skills`, `~/.agents/skills` for Codex), never into a space: a space's own skill
  * folders are owner-only, and these must reach every member's agent whoever owns the space.
  *
- * Written when Alpha is on, and rewritten only when the app's copy differs, so a newer app
+ * Written at every launch, but only when the app's copy differs, so a newer app
  * replaces an older skill and nothing else is touched.
  */
 /** Every file of every bundled skill, by its path under the skills folder (`rig-views/design.md`), as text. */

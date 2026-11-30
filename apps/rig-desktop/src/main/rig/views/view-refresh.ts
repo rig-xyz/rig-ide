@@ -9,7 +9,7 @@ import {
 } from '@shared/rig/views';
 
 /**
- * Rig views that keep themselves fresh (spike, Rig Alpha). A view's `view.json`, written by the
+ * Rig views that keep themselves fresh. A view's `view.json`, written by the
  * agent that made it, may say how old its data may get and whose session refreshes it. This is
  * only the timer: when a view is due, a turn starts in that member's own session in the space,
  * like any other turn, and the session decides what a refresh means under the space's rules.
@@ -33,7 +33,7 @@ import {
  * `wireViewRefresh` in `spaces/dispatch-controller-instance.ts`.
  */
 export type ViewRefreshDeps = {
-  /** Rig Alpha is on and spaces are running. */
+  /** Spaces are running. */
   enabled: () => boolean;
   /** The signed-in member's relay user id, or null when signed out or offline. */
   me: () => Promise<string | null>;

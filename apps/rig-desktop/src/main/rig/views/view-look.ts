@@ -12,8 +12,8 @@ import viewCss from '../../../renderer/features/views/_runtime/rig.css?raw';
 import type { RigTool, RigToolScope } from '../spaces/rig-tools';
 
 /**
- * Lets a space's agent look at one of the space's views the way its owner sees it (spike, Rig
- * Alpha): the view is drawn off screen exactly as the app hosts it (the same document, runtime,
+ * Lets a space's agent look at one of the space's views the way its owner sees it: the
+ * view is drawn off screen exactly as the app hosts it (the same document, runtime,
  * stylesheet and sandbox, fed the same `data.json`), and the agent gets the picture, plus anything
  * the page wrote to the console as an error. Without it an agent can only read a view's source,
  * and has to ask the person whether the page looks right.

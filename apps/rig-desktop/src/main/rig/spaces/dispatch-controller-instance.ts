@@ -164,7 +164,6 @@ function realDeps(): SpacesDispatchControllerDeps {
           return { ...rigSide, project: { disabled: project.disabled, pending: project.pending.map((p) => p.name) } };
         },
         rigTools: (scope) => rigToolsServer.serverFor(scope),
-        feed: () => rigSettingsStore.get().alphaEnabled,
         roomSees: (bindingId) => roomSeesFor(rigSettingsStore.get().spacesRoomSees, bindingId, rigSettingsStore.get().spacesRoomSeesDefault),
         recordLocal: (bindingId, runId, event) => {
           localRuns.append(bindingId, runId, event);
@@ -175,11 +174,9 @@ function realDeps(): SpacesDispatchControllerDeps {
             }
           }
           // From here, not `localRuns.subscribe`: that one stops after a run overflows its budget.
-          if (rigSettingsStore.get().alphaEnabled) spaceState.runEvent(bindingId, runId, event);
+          spaceState.runEvent(bindingId, runId, event);
         },
-        onRunStarted: (run) => {
-          if (rigSettingsStore.get().alphaEnabled) spaceState.runStarted(run);
-        },
+        onRunStarted: (run) => spaceState.runStarted(run),
         // Attached images go in as image content, shrunk to fit when they must.
         prepareImage: createImagePreparer(join(app.getPath('temp'), 'rig-agent-images')),
         codexVersion: () => localDependencyManager.get('codex')?.version ?? null,
@@ -336,7 +333,7 @@ const viewActLimit = createViewActLimit();
 const viewTurns = new Map<string, Promise<{ status: string }>>();
 
 /**
- * A choice made in a Rig view (spike, Rig Alpha only): a turn in the viewing member's own session in
+ * A choice made in a Rig view: a turn in the viewing member's own session in
  * that space. The renderer's host already checked the message; it is checked again here, and the
  * person is whoever is signed in on this Mac, never something the page or the renderer said.
  */
@@ -349,7 +346,6 @@ async function runViewAct(spec: {
   label?: string;
   item?: string;
 }): Promise<Result<{ runId: string | null }, string>> {
-  if (!rigSettingsStore.get().alphaEnabled) return err('Views are part of Rig Alpha.');
   if (!isViewName(spec.view)) return err('Not a view.');
   const bad = checkViewAct(spec);
   if (bad) return err(`That action was refused (${bad}).`);
@@ -437,7 +433,7 @@ export function wireViewRefresh(): void {
     })
   );
   refresher = createViewRefresher({
-    enabled: () => rigSettingsStore.get().alphaEnabled && spacesDispatchController.isRunning(),
+    enabled: () => spacesDispatchController.isRunning(),
     me: async () => {
       const me = await relayApi.whoami();
       return me.success ? me.data.id : null;
@@ -532,7 +528,7 @@ export function wireGardener(): void {
     },
   };
   const gardener = createGardener({
-    enabled: () => rigSettingsStore.get().alphaEnabled && spacesDispatchController.isRunning(),
+    enabled: () => spacesDispatchController.isRunning(),
     me: async () => {
       const me = await relayApi.whoami();
       return me.success ? me.data.id : null;
@@ -585,9 +581,8 @@ export function wireGardener(): void {
  */
 export const rigSpaceStateController = createRPCController({
   /** Every space's standing work and turns as this Mac knows them, for Home's list of spaces. */
-  all: async (): Promise<SpaceState[]> => (rigSettingsStore.get().alphaEnabled ? spaceState.all() : []),
+  all: async (): Promise<SpaceState[]> => spaceState.all(),
   get: async ({ bindingId }: { bindingId: string }): Promise<SpaceState> => {
-    if (!rigSettingsStore.get().alphaEnabled) return { bindingId, at: Date.now(), views: [], runs: [] };
     try {
       const path = (await resolveLocalPathsImpl([bindingId]))[bindingId];
       if (path && refresher) await refresher.look({ bindingId, path });
@@ -603,7 +598,6 @@ export const rigSpaceStateController = createRPCController({
  * their own act, so the Room shows it as a press ("Drafts to review · Run now").
  */
 async function runViewNow(spec: { bindingId: string; view: string }): Promise<Result<{ runId: string }, string>> {
-  if (!rigSettingsStore.get().alphaEnabled) return err('Views are part of Rig Alpha.');
   if (!isViewName(spec.view)) return err('Not a view.');
   if (!spacesDispatchController.isRunning()) return err('Spaces is not running.');
   const me = await rigAccountController.me();
@@ -642,7 +636,6 @@ async function runViewNow(spec: { bindingId: string; view: string }): Promise<Re
  * their session like one they set themselves. Only for a schedule that names them.
  */
 async function acceptViewSchedule(spec: { bindingId: string; view: string }): Promise<Result<{ accepted: true }, string>> {
-  if (!rigSettingsStore.get().alphaEnabled) return err('Views are part of Rig Alpha.');
   if (!isViewName(spec.view)) return err('Not a view.');
   const me = await rigAccountController.me();
   if (!me.success) return err(me.error.message);
